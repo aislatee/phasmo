@@ -8,16 +8,17 @@
     "collected": "2026-12-11",
     "notes": [
       "Українські назви складностей звірено з меню української версії гри 2026-12-11.",
+      "fuseOnAtStart — чи ввімкнено електрощиток на початку (описи складностей у грі, вікі Temperature). Від цього залежить початкова температура: 20 °C зі щитком, температура погоди без нього.",
       "huntSeconds — тривалість полювання без пільгового періоду, за розміром карти. Для індивідуальної складності значення залежать від налаштувань, тому null."
     ]
   },
   "difficulties": [
-    { "id": "amateur", "name": "Любитель", "nameEn": "Amateur", "evidenceCount": 3, "setupSeconds": 300, "graceSeconds": 5, "huntSeconds": { "small": 15, "medium": 30, "large": 40 } },
-    { "id": "intermediate", "name": "Середня", "nameEn": "Intermediate", "evidenceCount": 3, "setupSeconds": 120, "graceSeconds": 4, "huntSeconds": { "small": 20, "medium": 40, "large": 50 } },
-    { "id": "professional", "name": "Професіонал", "nameEn": "Professional", "evidenceCount": 3, "setupSeconds": 0, "graceSeconds": 3, "huntSeconds": { "small": 30, "medium": 50, "large": 60 } },
-    { "id": "nightmare", "name": "Кошмар", "nameEn": "Nightmare", "evidenceCount": 2, "setupSeconds": 0, "graceSeconds": 2, "huntSeconds": { "small": 30, "medium": 50, "large": 60 } },
-    { "id": "insanity", "name": "Божевілля", "nameEn": "Insanity", "evidenceCount": 1, "setupSeconds": 0, "graceSeconds": 2, "huntSeconds": { "small": 30, "medium": 50, "large": 60 } },
-    { "id": "custom", "name": "Індивідуальна", "nameEn": "Custom", "evidenceCount": null, "evidenceOptions": [0, 1, 2, 3], "setupSeconds": null, "graceSeconds": null, "huntSeconds": null }
+    { "id": "amateur", "name": "Любитель", "nameEn": "Amateur", "evidenceCount": 3, "setupSeconds": 300, "graceSeconds": 5, "fuseOnAtStart": true, "huntSeconds": { "small": 15, "medium": 30, "large": 40 } },
+    { "id": "intermediate", "name": "Середня", "nameEn": "Intermediate", "evidenceCount": 3, "setupSeconds": 120, "graceSeconds": 4, "fuseOnAtStart": false, "huntSeconds": { "small": 20, "medium": 40, "large": 50 } },
+    { "id": "professional", "name": "Професіонал", "nameEn": "Professional", "evidenceCount": 3, "setupSeconds": 0, "graceSeconds": 3, "fuseOnAtStart": false, "huntSeconds": { "small": 30, "medium": 50, "large": 60 } },
+    { "id": "nightmare", "name": "Кошмар", "nameEn": "Nightmare", "evidenceCount": 2, "setupSeconds": 0, "graceSeconds": 2, "fuseOnAtStart": false, "huntSeconds": { "small": 30, "medium": 50, "large": 60 } },
+    { "id": "insanity", "name": "Божевілля", "nameEn": "Insanity", "evidenceCount": 1, "setupSeconds": 0, "graceSeconds": 2, "fuseOnAtStart": false, "huntSeconds": { "small": 30, "medium": 50, "large": 60 } },
+    { "id": "custom", "name": "Індивідуальна", "nameEn": "Custom", "evidenceCount": null, "evidenceOptions": [0, 1, 2, 3], "setupSeconds": null, "graceSeconds": null, "fuseOnAtStart": null, "huntSeconds": null }
   ],
   "rules": {
     "forcedEvidence": "Гарантований доказ (forcedEvidence у ghosts.json) ніколи не ховається, якщо привид дає 1 або 2 докази. Якщо доказів 0, гарантія не діє.",
