@@ -1,0 +1,294 @@
+{
+  "meta": {
+    "source": [
+      "https://phasmophobia.fandom.com/wiki/Map",
+      "Картинки «Rooms <карта>.png» зі сторінок карт у вікі (автор схем — @fantismal)"
+    ],
+    "license": "CC BY-SA (Phasmophobia Wiki)",
+    "collected": "2026-12-11",
+    "notes": [
+      "Назви кімнат переписано вручну зі схем вікі; кількість кімнат звірено з інфобоксами сторінок карт.",
+      "Назви кімнат англійською, як на схемах. Українських назв кімнат поки немає.",
+      "notGhostRooms — кімнати, які не можуть бути кімнатою привида (сірі на схемах). Сходові клітки не включено.",
+      "Restricted-варіанти беруть кімнати основної карти (parent) і перелічують доступні в onlyRooms; склад і notGhostRooms кожного варіанта звірено зі схемами й «Layout tips» вікі. Гра обирає варіант випадково, тож гравець обирає той, що бачить.",
+      "notGhostRooms основних карт звірено з переліками «cannot be chosen as a favourite room» на сторінках вікі."
+    ]
+  },
+  "maps": [
+    {
+      "id": "tanglewood",
+      "name": "6 Tanglewood Drive",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Foyer", "Living Room", "Dining Room", "Kitchen", "Utility Room", "Garage", "Master Bedroom", "Ensuite", "Nancy's Room", "Main Bathroom", "Hobby Room"] },
+        { "id": "B", "name": "Підвал", "rooms": ["Basement"] }
+      ],
+      "notGhostRooms": [],
+      "needsVerification": false
+    },
+    {
+      "id": "edgefield",
+      "name": "42 Edgefield Road",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Hallway", "Living Room", "Kitchen", "Utility", "Toilet", "Dining Room", "Garage"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Upstairs Hallway", "Master Bedroom", "Office", "Nursery", "Bathroom", "Space Bedroom", "Princess Bedroom", "Gamer Bedroom"] },
+        { "id": "B", "name": "Підвал", "rooms": ["Basement", "Basement Office"] }
+      ],
+      "notGhostRooms": [],
+      "needsVerification": false
+    },
+    {
+      "id": "ridgeview",
+      "name": "10 Ridgeview Court",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Foyer", "Living Room", "Dining Room", "Kitchen", "Hallway", "Toilet", "Utility", "Garage", "Master Bedroom"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Upstairs Hallway", "Bathroom", "Upstairs Toilet", "Boy's Bedroom", "Girl's Bedroom", "Teen Boy's Bedroom"] },
+        { "id": "B", "name": "Підвал", "rooms": ["Basement"] }
+      ],
+      "notGhostRooms": [],
+      "needsVerification": false,
+      "dataNote": "Схема у вікі для версії 0.15.0.0; планування не змінювалось з версії 0.6.1.0."
+    },
+    {
+      "id": "nells-diner",
+      "name": "Nell's Diner",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Foyer", "Dining Area", "Counter Area", "Kitchen", "Storage", "Cooler Room", "Hallway", "Janitor's Closet", "Men's Bathroom", "Women's Bathroom", "Staff Hallway", "Staff Bathroom", "Break Room", "Manager's Office"] }
+      ],
+      "notGhostRooms": ["Foyer"],
+      "needsVerification": false
+    },
+    {
+      "id": "grafton",
+      "name": "Grafton Farmhouse",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Foyer", "Living Room", "Kitchen", "Utility Room", "Dining Room", "Library", "Work Room", "Downstairs Bathroom"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Upstairs Hallway", "Master Bedroom", "Master Bathroom", "Twin Bedroom", "Child Bedroom"] },
+        { "id": "3F", "name": "Горище", "rooms": ["Attic"] }
+      ],
+      "notGhostRooms": [],
+      "needsVerification": false
+    },
+    {
+      "id": "willow",
+      "name": "13 Willow Street",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Hallway", "Living Room", "Kitchen", "Gym", "Bathroom", "Master Bedroom", "Studio"] },
+        { "id": "B", "name": "Підвал", "rooms": ["Basement Living Room", "Basement Bar", "Basement Utility"] }
+      ],
+      "notGhostRooms": [],
+      "needsVerification": false
+    },
+    {
+      "id": "point-hope-restricted",
+      "name": "Point Hope Restricted",
+      "size": "small",
+      "parent": "point-hope",
+      "onlyRooms": ["Entry Hallway", "Entry Bathroom", "Living Room", "Kitchen", "Dining Room"],
+      "needsVerification": false
+    },
+    {
+      "id": "prison-restricted-1f",
+      "name": "Prison Restricted: 1 поверх",
+      "size": "small",
+      "parent": "prison",
+      "onlyRooms": ["Entrance", "Inspection", "Public Visitation", "Prisoner Visitation", "Visitation Security", "Reception", "Admin Hallway", "Main Hallway", "Central Control"],
+      "notGhostRooms": ["Main Hallway"],
+      "note": "Варіант випадковий: вхідна зона плюс 1 поверх (кімнати відвідувань, Central Control) або 2 поверх (лазарет, офіси). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "prison-restricted-2f",
+      "name": "Prison Restricted: 2 поверх",
+      "size": "small",
+      "parent": "prison",
+      "onlyRooms": ["Entrance", "Admin Hallway", "Main Hallway", "Warden's Office", "Infirmary Hallway", "Infirmary", "Office Hallway", "Main Office", "Office Toilet", "Chief Security Office"],
+      "notGhostRooms": ["Main Hallway", "Office Hallway"],
+      "note": "Варіант випадковий: вхідна зона плюс 1 поверх (кімнати відвідувань, Central Control) або 2 поверх (лазарет, офіси). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "camp-woodwind",
+      "name": "Camp Woodwind",
+      "size": "small",
+      "floors": [
+        { "id": "1F", "name": "Табір", "rooms": ["Campfire", "Picnic Area", "Kids' Area", "Lovers' Bench", "Bathroom", "Food Tent", "Games Tent", "White Tent", "Yellow Tent", "Blue Tent", "Red Tent"] }
+      ],
+      "notGhostRooms": [],
+      "needsVerification": false
+    },
+    {
+      "id": "point-hope",
+      "name": "Point Hope",
+      "size": "medium",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Entry Hallway", "Entry Bathroom", "Living Room"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Kitchen"] },
+        { "id": "3F", "name": "3 поверх", "rooms": ["Dining Room"] },
+        { "id": "4F", "name": "4 поверх", "rooms": ["Games Room"] },
+        { "id": "5F", "name": "5 поверх", "rooms": ["Bathroom", "Bathroom Hallway"] },
+        { "id": "6F", "name": "6 поверх", "rooms": ["Master Bedroom", "Master Bedroom Hallway"] },
+        { "id": "7F", "name": "7 поверх", "rooms": ["Child Bedroom", "Child Bedroom Hallway"] },
+        { "id": "8F", "name": "8 поверх", "rooms": ["Maintenance Room"] },
+        { "id": "9F", "name": "9 поверх", "rooms": ["Lantern Room Bottom"] },
+        { "id": "10F", "name": "10 поверх", "rooms": ["Lantern Room Top", "Balcony"] }
+      ],
+      "notGhostRooms": ["Bathroom Hallway", "Master Bedroom Hallway", "Child Bedroom Hallway", "Balcony"],
+      "needsVerification": false
+    },
+    {
+      "id": "brownstone-restricted-ffl",
+      "name": "Brownstone Restricted: 1 поверх, ліва частина",
+      "size": "medium",
+      "parent": "brownstone",
+      "onlyRooms": ["Lobby", "First Floor Main Corridor", "First Floor Left Corridor", "Boy's Locker Room", "Downstairs Male Teacher's Bathroom", "Downstairs Boy's Bathroom", "Class Room 1", "Class Room 2", "Class Room 3", "Class Room 12", "Class Room 13", "Class Room 14"],
+      "notGhostRooms": ["First Floor Main Corridor", "First Floor Left Corridor"],
+      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "brownstone-restricted-ffr",
+      "name": "Brownstone Restricted: 1 поверх, права частина",
+      "size": "medium",
+      "parent": "brownstone",
+      "onlyRooms": ["Lobby", "First Floor Main Corridor", "First Floor Right Corridor", "Library", "Downstairs Female Teacher's Bathroom", "Downstairs Girl's Bathroom", "Class Room 4", "Class Room 5", "Class Room 6", "Class Room 7", "Class Room 8", "Class Room 9"],
+      "notGhostRooms": ["First Floor Main Corridor", "First Floor Right Corridor"],
+      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "brownstone-restricted-sfl",
+      "name": "Brownstone Restricted: 2 поверх, ліва частина",
+      "size": "medium",
+      "parent": "brownstone",
+      "onlyRooms": ["First Floor Main Corridor", "First Floor Left Corridor", "Second Floor Main Corridor", "Second Floor Left Corridor", "Lecture Hall", "Upstairs Male Teacher's Bathroom", "Upstairs Boy's Bathroom", "Class Room 20", "Class Room 21", "Class Room 22", "Class Room 32", "Class Room 33", "Class Room 34"],
+      "notGhostRooms": ["First Floor Main Corridor", "First Floor Left Corridor", "Second Floor Main Corridor", "Second Floor Left Corridor"],
+      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "brownstone-restricted-sfr",
+      "name": "Brownstone Restricted: 2 поверх, права частина",
+      "size": "medium",
+      "parent": "brownstone",
+      "onlyRooms": ["First Floor Main Corridor", "First Floor Right Corridor", "Second Floor Main Corridor", "Second Floor Right Corridor", "Lecture Hall", "Upstairs Female Teacher's Bathroom", "Upstairs Girl's Bathroom", "Class Room 23", "Class Room 24", "Class Room 25", "Class Room 26", "Class Room 27", "Class Room 28"],
+      "notGhostRooms": ["First Floor Main Corridor", "First Floor Right Corridor", "Second Floor Main Corridor", "Second Floor Right Corridor"],
+      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "bleasdale",
+      "name": "Bleasdale Farmhouse",
+      "size": "medium",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Foyer", "Living Room", "Dining Room", "Kitchen", "Tea Room", "Utility Room", "Side Entrance", "Downstairs Bathroom", "Side Path", "Garden", "Garden Porch"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Upstairs Hallway", "Attic Hallway", "Study", "Master Bedroom", "En Suite Bathroom", "Walk-In Wardrobe", "Master Bathroom", "Trophy Room"] },
+        { "id": "3F", "name": "Горище", "rooms": ["Attic Space", "Attic Bedroom"] }
+      ],
+      "notGhostRooms": ["Attic Hallway"],
+      "needsVerification": false
+    },
+    {
+      "id": "sunny-meadows-restricted-courtyard",
+      "name": "Sunny Meadows Restricted: двір",
+      "size": "medium",
+      "parent": "sunny-meadows",
+      "onlyRooms": ["Foyer", "Manager's Office", "Waiting Room", "Connecting Corridor", "Entrance Corridor", "Chapel", "Infirmary", "Courtyard", "Courtyard Corridor", "Class Room", "West Foul Linen", "West Visitors' Room", "East Foul Linen", "East Visitors' Room", "Servants' Room 2", "Utility Room", "Laundry Room"],
+      "notGhostRooms": ["Connecting Corridor", "Courtyard Corridor"],
+      "note": "Варіант випадковий: каплиця з входом і одне крило (двір, чоловіче, жіноче, лікарняне чи закрите в підвалі). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "sunny-meadows-restricted-male",
+      "name": "Sunny Meadows Restricted: чоловіче крило",
+      "size": "medium",
+      "parent": "sunny-meadows",
+      "onlyRooms": ["Foyer", "Manager's Office", "Waiting Room", "Connecting Corridor", "Entrance Corridor", "Chapel", "Infirmary", "Courtyard Corridor", "Male Wing", "Male Bathroom", "Male Room 1", "Male Room 2", "Male Room 3", "Male Room 4", "Male Room 5", "Male Dorm Room", "Male Day Room"],
+      "notGhostRooms": ["Connecting Corridor", "Courtyard Corridor", "Male Wing"],
+      "note": "Варіант випадковий: каплиця з входом і одне крило (двір, чоловіче, жіноче, лікарняне чи закрите в підвалі). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "sunny-meadows-restricted-female",
+      "name": "Sunny Meadows Restricted: жіноче крило",
+      "size": "medium",
+      "parent": "sunny-meadows",
+      "onlyRooms": ["Foyer", "Manager's Office", "Waiting Room", "Connecting Corridor", "Entrance Corridor", "Chapel", "Courtyard Corridor", "Female Wing", "Female Bathroom", "Female Room 1", "Female Room 2", "Female Room 3", "Female Room 4", "Female Room 5", "Female Dorm Room", "Female Day Room"],
+      "notGhostRooms": ["Connecting Corridor", "Courtyard Corridor", "Female Wing"],
+      "note": "Варіант випадковий: каплиця з входом і одне крило (двір, чоловіче, жіноче, лікарняне чи закрите в підвалі). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "sunny-meadows-restricted-hospital",
+      "name": "Sunny Meadows Restricted: лікарняне крило",
+      "size": "medium",
+      "parent": "sunny-meadows",
+      "onlyRooms": ["Foyer", "Manager's Office", "Waiting Room", "Connecting Corridor", "Entrance Corridor", "Chapel", "Basement Corridor", "Matron Office", "Basement West Corridor", "Padded Room 1", "Basement Storage", "Hospital Wing", "Operating Room", "Morgue", "Hospital Room 1", "Hospital Room 2", "Hospital Room 3", "Hospital Room 4", "Hospital Room 5"],
+      "notGhostRooms": ["Foyer", "Connecting Corridor", "Basement Corridor", "Basement West Corridor", "Padded Room 1", "Hospital Wing"],
+      "note": "Варіант випадковий: каплиця з входом і одне крило (двір, чоловіче, жіноче, лікарняне чи закрите в підвалі). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "sunny-meadows-restricted-restricted",
+      "name": "Sunny Meadows Restricted: закрите крило",
+      "size": "medium",
+      "parent": "sunny-meadows",
+      "onlyRooms": ["Foyer", "Manager's Office", "Waiting Room", "Connecting Corridor", "Entrance Corridor", "Chapel", "Basement Corridor", "Matron Office", "Basement East Corridor", "Padded Room 2", "Restricted Area", "Examination Room", "Restricted Room 1", "Restricted Room 2", "Restricted Room 3", "Restricted Room 4", "Restricted Room 5"],
+      "notGhostRooms": ["Connecting Corridor", "Basement Corridor", "Basement East Corridor", "Padded Room 2", "Restricted Area"],
+      "note": "Варіант випадковий: каплиця з входом і одне крило (двір, чоловіче, жіноче, лікарняне чи закрите в підвалі). Якщо не той — обери інший варіант.",
+      "needsVerification": false
+    },
+    {
+      "id": "prison",
+      "name": "Prison",
+      "size": "medium",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Entrance", "Inspection", "Public Visitation", "Prisoner Visitation", "Visitation Security", "Reception", "Admin Hallway", "Main Hallway", "Central Control", "Library", "Bathroom A", "Bathroom B", "Cafeteria", "A Block Hallway", "A Block Bottom Left", "A Block Bottom Right", "B Block Hallway", "B Block Bottom Left", "B Block Bottom Right"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Office Hallway", "Main Office", "Office Toilet", "Chief Security Office", "Infirmary", "Infirmary Hallway", "Warden's Office", "Cafeteria Security", "A Block Top Left", "A Block Top Right", "B Block Top Left", "B Block Top Right"] }
+      ],
+      "notGhostRooms": ["Main Hallway", "Office Hallway"],
+      "needsVerification": false
+    },
+    {
+      "id": "maple-lodge",
+      "name": "Maple Lodge Campsite",
+      "size": "medium",
+      "floors": [
+        { "id": "1F", "name": "Кемпінг", "rooms": ["Entrance", "Reception Building", "Staff Storage Area", "Storage Tent 1", "Storage Tent 2", "Campsite A", "Campfire A", "Games Tent", "Green Tent", "Food Tent", "Female Toilets", "Male Toilets", "Cleaning Closet", "Campsite B", "Campfire B", "Black Tent", "White Tent", "Red Tent", "Blue Tent", "Yellow Tent", "Grey Tent", "North East Path", "Picnic Area", "Pier"] },
+        { "id": "2F", "name": "Будиночок, 1 поверх", "rooms": ["Cabin Living Room", "Cabin Kitchen"] },
+        { "id": "3F", "name": "Будиночок, 2 поверх", "rooms": ["Cabin Bedroom", "Cabin Bathroom"] }
+      ],
+      "notGhostRooms": ["Campsite A", "Campsite B", "North East Path"],
+      "needsVerification": false,
+      "dataNote": "Reception Building у грі вважається тим самим поверхом, що й 1 поверх будиночка (звідси 1F: 23, 2F: 3 в інфобоксі). Тут вона в групі «Кемпінг», бо фізично стоїть там."
+    },
+    {
+      "id": "brownstone",
+      "name": "Brownstone High School",
+      "size": "large",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Lobby", "First Floor Main Corridor", "First Floor Left Corridor", "First Floor Right Corridor", "Library", "Basketball Court", "Cafeteria", "Girl's Locker Room", "Boy's Locker Room", "Science Class Room", "Science Class Room 2", "Downstairs Male Teacher's Bathroom", "Downstairs Female Teacher's Bathroom", "Downstairs Boy's Bathroom", "Downstairs Girl's Bathroom", "Class Room 1", "Class Room 2", "Class Room 3", "Class Room 4", "Class Room 5", "Class Room 6", "Class Room 7", "Class Room 8", "Class Room 9", "Class Room 10", "Class Room 11", "Class Room 12", "Class Room 13", "Class Room 14", "Class Room 15", "Class Room 16", "Class Room 17", "Class Room 18", "Class Room 19"] },
+        { "id": "2F", "name": "2 поверх", "rooms": ["Second Floor Main Corridor", "Second Floor Left Corridor", "Second Floor Right Corridor", "Lecture Hall", "Storage Room 1", "Storage Room 2", "Science Class Room 3", "Science Class Room 4", "Upstairs Male Teacher's Bathroom", "Upstairs Female Teacher's Bathroom", "Upstairs Boy's Bathroom", "Upstairs Girl's Bathroom", "Class Room 20", "Class Room 21", "Class Room 22", "Class Room 23", "Class Room 24", "Class Room 25", "Class Room 26", "Class Room 27", "Class Room 28", "Class Room 29", "Class Room 30", "Class Room 31", "Class Room 32", "Class Room 33", "Class Room 34", "Class Room 35", "Class Room 36", "Class Room 37"] }
+      ],
+      "notGhostRooms": ["First Floor Main Corridor", "First Floor Left Corridor", "First Floor Right Corridor", "Second Floor Main Corridor", "Second Floor Left Corridor", "Second Floor Right Corridor"],
+      "needsVerification": true,
+      "verificationNotes": "Одна наукова аудиторія 1 поверху на схемі підписана «Science Class Room», а сторінка Map у вікі називає аудиторії «Science Class Room 1–4». Як саме вона зветься в грі, не з'ясовано."
+    },
+    {
+      "id": "sunny-meadows",
+      "name": "Sunny Meadows",
+      "size": "large",
+      "floors": [
+        { "id": "1F", "name": "1 поверх", "rooms": ["Foyer", "Manager's Office", "Waiting Room", "Connecting Corridor", "Right Entrance Stairwell", "Entrance Corridor", "Chapel", "Infirmary", "Courtyard", "Courtyard Corridor", "Class Room", "West Foul Linen", "West Visitors' Room", "East Foul Linen", "East Visitors' Room", "Servants' Room 2", "Utility Room", "Dairy Store", "Food Store", "Servant Dining Room", "Scullery", "Kitchen", "Boiler House", "Bake House", "Wash House", "Laundry Room", "Male Wing", "Male Bathroom", "Male Room 1", "Male Room 2", "Male Room 3", "Male Room 4", "Male Room 5", "Male Dorm Room", "Male Day Room", "Female Wing", "Female Bathroom", "Female Room 1", "Female Room 2", "Female Room 3", "Female Room 4", "Female Room 5", "Female Dorm Room", "Female Day Room"] },
+        { "id": "B", "name": "Підвал", "rooms": ["Basement Corridor", "Matron Office", "Basement West Corridor", "Padded Room 1", "Basement Storage", "Hospital Wing", "Operating Room", "Morgue", "Hospital Room 1", "Hospital Room 2", "Hospital Room 3", "Hospital Room 4", "Hospital Room 5", "Basement East Corridor", "Padded Room 2", "Restricted Area", "Examination Room", "Restricted Room 1", "Restricted Room 2", "Restricted Room 3", "Restricted Room 4", "Restricted Room 5"] }
+      ],
+      "notGhostRooms": ["Foyer", "Connecting Corridor", "Right Entrance Stairwell", "Courtyard Corridor", "Male Wing", "Female Wing", "Basement Corridor", "Basement West Corridor", "Basement East Corridor", "Padded Room 1", "Padded Room 2", "Hospital Wing", "Restricted Area"],
+      "needsVerification": false
+    }
+  ]
+}

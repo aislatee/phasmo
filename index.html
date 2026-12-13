@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1014">
+  <meta name="color-scheme" content="dark">
+  <title>Помічник розслідування</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css?v=8">
+  <!--
+    Версія в адресах модулів: після оновлення браузер не змішає нові й старі файли зі свого кешу.
+    Змінюєш JS або CSS — підніми v тут і CACHE_VERSION у sw.js (тест перевіряє, що вони однакові).
+  -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/app.js": "./js/app.js?v=8",
+      "./js/dom.js": "./js/dom.js?v=8",
+      "./js/filter.js": "./js/filter.js?v=8",
+      "./js/i18n.js": "./js/i18n.js?v=8",
+      "./js/icons.js": "./js/icons.js?v=8",
+      "./js/toast.js": "./js/toast.js?v=8",
+      "./js/room-view.js": "./js/room-view.js?v=8",
+      "./js/rooms.js": "./js/rooms.js?v=8",
+      "./js/scenario-view.js": "./js/scenario-view.js?v=8",
+      "./js/state.js": "./js/state.js?v=8",
+      "./js/timers.js": "./js/timers.js?v=8",
+      "./js/wakelock.js": "./js/wakelock.js?v=8"
+    }
+  }
+  </script>
+  <script>
+    // Запасний варіант: якщо модулі не завантажились (старий кеш, помилка), не лишати вічне «Завантаження…».
+    (function () {
+      function fail() {
+        var app = document.getElementById('app');
+        var box = document.getElementById('load-error');
+        if (!box || (app && !app.hidden)) return;
+        document.getElementById('loading').hidden = true;
+        box.hidden = false;
+        box.textContent = 'Сторінка не завантажилась до кінця. Онови її (потягни вниз або Ctrl+F5).';
+      }
+      window.addEventListener('error', function (e) {
+        if (e.error instanceof SyntaxError || /module|import/i.test(e.message || '')) fail();
+      });
+      window.addEventListener('load', function () { setTimeout(fail, 10000); });
+    })();
+  </script>
+  <script type="module" src="./js/app.js?v=8"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <h1>Розслідування</h1>
+      <div class="topbar-actions">
+        <button id="wake-toggle" class="btn btn-small" type="button" aria-pressed="false" title="Не вимикати екран" aria-label="Не вимикати екран" hidden>☀</button>
+        <button id="lang-toggle" class="btn btn-small" type="button" title="Мова назв привидів і доказів">УКР</button>
+        <button id="reset" class="btn btn-small btn-danger" type="button">Нове</button>
+      </div>
+    </div>
+    <nav id="tabs" class="tabs" aria-label="Розділи" hidden>
+      <button type="button" class="tab" data-action="tab" data-id="ghost" aria-pressed="true">Привид</button>
+      <button type="button" class="tab" data-action="tab" data-id="room" aria-pressed="false">Кімната</button>
+      <button type="button" class="tab" data-action="tab" data-id="scenario" aria-pressed="false">Сценарій</button>
+    </nav>
+    <div id="timer-strip" class="timer-strip" hidden></div>
+  </header>
+
+  <main id="app" hidden>
+    <div id="tab-ghost">
+      <section class="panel" aria-labelledby="h-difficulty">
+        <h2 id="h-difficulty">Складність</h2>
+        <div id="difficulty" class="segmented" role="group" aria-label="Складність"></div>
+        <div id="custom-count" class="segmented segmented-small" role="group" aria-label="Скільки доказів дає привид" hidden></div>
+        <p id="difficulty-hint" class="hint"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-evidence">
+        <div class="panel-head">
+          <h2 id="h-evidence">Докази</h2>
+          <span class="hint">натискай: ? → є → немає</span>
+        </div>
+        <div id="evidence" class="evidence-grid"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-behavior">
+        <div class="panel-head">
+          <h2 id="h-behavior">Поведінка</h2>
+          <span class="hint">лише те, що точно бачив</span>
+        </div>
+        <div id="behavior" class="chips"></div>
+        <h3 class="sub-title">Під час полювань</h3>
+        <div id="observations" class="observations"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-ghosts">
+        <div class="panel-head">
+          <h2 id="h-ghosts">Привиди <span id="count" class="count"></span></h2>
+          <div class="view-toggle" role="group" aria-label="Вигляд списку">
+            <button type="button" class="vt" data-action="ghost-view" data-id="list" aria-pressed="true">Список</button>
+            <button type="button" class="vt" data-action="ghost-view" data-id="table" aria-pressed="false">Таблиця</button>
+          </div>
+        </div>
+        <div id="suggestion" class="suggestion" aria-live="polite"></div>
+        <ul id="ghosts" class="ghost-list"></ul>
+        <div id="ghost-table" class="ghost-table-wrap" hidden></div>
+        <details id="excluded-wrap" class="excluded-wrap">
+          <summary id="excluded-summary"></summary>
+          <ul id="excluded" class="ghost-list ghost-list-excluded"></ul>
+        </details>
+      </section>
+    </div>
+
+    <div id="tab-room" hidden>
+      <section class="panel" aria-labelledby="h-map">
+        <h2 id="h-map">Карта</h2>
+        <select id="map-select" class="select" aria-label="Карта"></select>
+        <p id="map-note" class="hint"></p>
+      </section>
+
+      <section id="room-panel" class="panel" aria-labelledby="h-rooms" hidden>
+        <div class="panel-head">
+          <h2 id="h-rooms">Кімнати</h2>
+          <span id="room-count" class="count"></span>
+        </div>
+        <div id="room-suggestion" class="suggestion" aria-live="polite"></div>
+        <div id="room-top" class="room-top"></div>
+        <div id="room-floors"></div>
+        <p id="room-hidden-note" class="hint"></p>
+      </section>
+
+      <details id="weights-wrap" class="panel weights">
+        <summary>Ваги оцінки кімнат</summary>
+        <div id="weights" class="weights-grid"></div>
+        <button id="weights-reset" type="button" class="btn btn-small">Скинути ваги</button>
+      </details>
+    </div>
+
+    <div id="tab-scenario" hidden>
+      <section id="timers-panel" class="panel" aria-labelledby="h-timers">
+        <div class="panel-head">
+          <h2 id="h-timers">Таймери</h2>
+          <span class="hint">таймери йдуть і після оновлення сторінки</span>
+        </div>
+        <div id="timers" class="timers"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-scenario">
+        <div class="panel-head">
+          <h2 id="h-scenario">Сценарій</h2>
+          <span id="scenario-count" class="count"></span>
+        </div>
+        <p class="hint scenario-hint">Натисни на крок, щоб побачити підказку.</p>
+        <div id="scenario"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-notes">
+        <h2 id="h-notes">Нотатки</h2>
+        <textarea id="notes" class="notes" rows="5" maxlength="20000" placeholder="Ім'я привида, що бачив, де, о котрій…"></textarea>
+      </section>
+    </div>
+  </main>
+
+  <div id="hunt-overlay" class="hunt-overlay" hidden role="dialog" aria-labelledby="ho-phase">
+    <div class="ho-inner">
+      <div id="ho-phase" class="ho-phase">Полювання</div>
+      <div class="ho-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ho-track" cx="60" cy="60" r="52"></circle>
+          <circle id="ho-progress" class="ho-progress" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div id="ho-time" class="ho-time" aria-live="off">0:00</div>
+      </div>
+      <div id="ho-sub" class="ho-sub"></div>
+      <div class="ho-actions">
+        <button type="button" class="btn ho-end" data-action="hunt-end">Закінчилось → пауза</button>
+        <div class="ho-row">
+          <button type="button" class="btn" data-action="hunt-hide">Згорнути</button>
+          <button type="button" class="btn" data-action="timer-stop" data-id="hunt">Скасувати</button>
+        </div>
+      </div>
+      <p class="ho-hint">Мовчи й вимкни електроніку в руках: привид чує голос до 9 м і помічає увімкнене обладнання до 7,5 м.</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <p id="loading" class="status">Завантаження даних…</p>
+  <p id="load-error" class="status status-error" hidden></p>
+
+  <footer class="footer">
+    <p id="net-status" class="net-status" hidden></p>
+    <div id="footer"></div>
+  </footer>
+</body>
+</html>

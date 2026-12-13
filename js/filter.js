@@ -1,0 +1,216 @@
+// Чиста логіка визначення привида. Без DOM, щоб її можна було тестувати в Node.
+
+export const EVIDENCE_STATES = ['unknown', 'found', 'excluded'];
+
+/** Наступний стан доказу при натисканні: ? → є → немає → ? */
+export function nextEvidenceState(current) {
+  const i = EVIDENCE_STATES.indexOf(current);
+  return EVIDENCE_STATES[(i + 1) % EVIDENCE_STATES.length];
+}
+
+/** Скільки доказів дає привид на обраній складності. */
+export function resolveEvidenceCount(difficulties, difficultyId, customCount) {
+  const difficulty = difficulties.find((d) => d.id === difficultyId);
+  if (!difficulty) throw new Error(`Невідома складність: ${difficultyId}`);
+  if (difficulty.evidenceCount !== null && difficulty.evidenceCount !== undefined) {
+    return difficulty.evidenceCount;
+  }
+  const n = Number(customCount);
+  return Number.isInteger(n) && n >= 0 && n <= 3 ? n : 3;
+}
+
+function splitEvidence(evidenceState) {
+  const found = [];
+  const excluded = [];
+  for (const [id, value] of Object.entries(evidenceState ?? {})) {
+    if (value === 'found') found.push(id);
+    else if (value === 'excluded') excluded.push(id);
+  }
+  return { found, excluded };
+}
+
+/**
+ * Чи може привид показати таку картину доказів.
+ * Привид показує рівно N своїх доказів (S ⊆ E, |S| = N). Гарантований доказ
+ * завжди входить у S, якщо N ≥ 1. Фальшиві докази (орби Міміка) є завжди.
+ * Повертає null, якщо привид можливий, або причину виключення.
+ */
+export function checkEvidence(ghost, evidenceState, evidenceCount) {
+  const { found, excluded } = splitEvidence(evidenceState);
+  const own = ghost.evidence;
+  const fake = ghost.fakeEvidence ?? [];
+  const forced = evidenceCount >= 1 ? ghost.forcedEvidence ?? [] : [];
+
+  for (const id of found) {
+    if (!own.includes(id) && !fake.includes(id)) {
+      return { code: 'notInEvidence', evidence: id };
+    }
+  }
+  for (const id of excluded) {
+    if (fake.includes(id)) return { code: 'fakeAlwaysShown', evidence: id };
+    if (forced.includes(id)) return { code: 'forcedAlwaysShown', evidence: id };
+  }
+
+  const required = new Set([...forced, ...found.filter((id) => own.includes(id))]);
+  if (required.size > evidenceCount) {
+    return { code: 'tooManyEvidence', evidenceCount };
+  }
+
+  const ownExcluded = own.filter((id) => excluded.includes(id));
+  if (own.length - ownExcluded.length < evidenceCount) {
+    return { code: 'tooFewEvidence', evidence: ownExcluded };
+  }
+  return null;
+}
+
+/**
+ * Фільтри за поведінкою. Кожен залишає лише тих привидів, які МОЖУТЬ так поводитися,
+ * тож позначати варто тільки те, що точно бачив.
+ */
+export const BEHAVIOR_FILTERS = [
+  { id: 'fast', matches: (g) => g.speed.fast },
+  { id: 'slow', matches: (g) => g.speed.slow },
+  { id: 'noLos', matches: (g) => g.speed.noLosAcceleration },
+];
+
+/**
+ * Спостереження з числами (state.obs):
+ *  huntSanity     — середній глузд команди, коли почалось полювання (%);
+ *  incenseHuntAt  — через скільки секунд після пахощів почалось полювання;
+ *  cooldownHuntAt — через скільки секунд після кінця попереднього полювання почалось нове.
+ * Привид можливий, якщо він МІГ так зробити: поріг глузду ≥ спостереженого, а його
+ * мінімальний час після пахощів / пауза ≤ спостереженого.
+ */
+export const OBSERVATIONS = ['huntSanity', 'incenseHuntAt', 'cooldownHuntAt'];
+
+/**
+ * Відкидає спостереження, яких жоден привид не міг дати звичайним полюванням
+ * (напр., полювання через 40 с після пахощів — це прокляте полювання або пахощі не влучили).
+ * Повертає { obs, ignored: [id спостереження] }.
+ */
+export function usableObservations(ghosts, obs) {
+  const result = { huntSanity: null, incenseHuntAt: null, cooldownHuntAt: null };
+  const ignored = [];
+  if (!obs) return { obs: result, ignored };
+  const minOf = (pick) => Math.min(...ghosts.map(pick));
+  const maxOf = (pick) => Math.max(...ghosts.map(pick));
+  const take = (id, value, possible) => {
+    if (value === null || value === undefined) return;
+    if (possible) result[id] = value;
+    else ignored.push(id);
+  };
+  take('huntSanity', obs.huntSanity, obs.huntSanity <= maxOf((g) => g.hunt.maxSanity));
+  take('incenseHuntAt', obs.incenseHuntAt, obs.incenseHuntAt >= minOf((g) => g.hunt.incenseSeconds));
+  take('cooldownHuntAt', obs.cooldownHuntAt, obs.cooldownHuntAt >= minOf((g) => g.hunt.cooldownSeconds));
+  return { obs: result, ignored };
+}
+
+function checkObservations(ghost, obs) {
+  if (!obs) return null;
+  if (obs.huntSanity !== null && obs.huntSanity !== undefined && ghost.hunt.maxSanity < obs.huntSanity) {
+    return { code: 'huntSanity', value: obs.huntSanity, limit: ghost.hunt.maxSanity };
+  }
+  if (obs.incenseHuntAt !== null && obs.incenseHuntAt !== undefined && ghost.hunt.incenseSeconds > obs.incenseHuntAt) {
+    return { code: 'incense', value: obs.incenseHuntAt, limit: ghost.hunt.incenseSeconds };
+  }
+  if (obs.cooldownHuntAt !== null && obs.cooldownHuntAt !== undefined && ghost.hunt.cooldownSeconds > obs.cooldownHuntAt) {
+    return { code: 'cooldown', value: obs.cooldownHuntAt, limit: ghost.hunt.cooldownSeconds };
+  }
+  return null;
+}
+
+/**
+ * Повна перевірка одного привида: ручне викреслення, докази, поведінка, спостереження.
+ * state.obs тут уже має бути очищений через usableObservations (це роблять filterGhosts і suggestNextEvidence).
+ */
+export function checkGhost(ghost, state, evidenceCount) {
+  if (state.struck?.includes(ghost.id)) return { code: 'struck' };
+  const evidenceReason = checkEvidence(ghost, state.evidence, evidenceCount);
+  if (evidenceReason) return evidenceReason;
+  for (const filter of BEHAVIOR_FILTERS) {
+    if (state.behavior?.[filter.id] && !filter.matches(ghost)) {
+      return { code: 'behavior', filter: filter.id };
+    }
+  }
+  return checkObservations(ghost, state.obs);
+}
+
+export function filterGhosts(ghosts, state, evidenceCount) {
+  const { obs, ignored } = usableObservations(ghosts, state.obs);
+  const clean = { ...state, obs };
+  const remaining = [];
+  const excluded = [];
+  for (const ghost of ghosts) {
+    const reason = checkGhost(ghost, clean, evidenceCount);
+    if (reason) excluded.push({ ghost, reason });
+    else remaining.push(ghost);
+  }
+  return { remaining, excluded, ignoredObservations: ignored };
+}
+
+/**
+ * Які перевірки поведінки ще можуть розділити привидів, що лишились.
+ * Повертає [{ id, groups: [{ value, ghosts }] }] — групи за значенням, від меншого.
+ * Перевірку, яку вже зроблено (є спостереження чи позначка), не пропонує.
+ */
+export function suggestBehaviorTests(remaining, state) {
+  if (remaining.length < 2) return [];
+  const obs = state.obs ?? {};
+  const tests = [];
+  const groupBy = (pick) => {
+    const map = new Map();
+    for (const g of remaining) {
+      const v = pick(g);
+      if (!map.has(v)) map.set(v, []);
+      map.get(v).push(g);
+    }
+    return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([value, ghosts]) => ({ value, ghosts }));
+  };
+  const add = (id, done, pick) => {
+    if (done) return;
+    const groups = groupBy(pick);
+    if (groups.length > 1) tests.push({ id, groups });
+  };
+  add('incense', obs.incenseHuntAt != null, (g) => g.hunt.incenseSeconds);
+  add('cooldown', obs.cooldownHuntAt != null, (g) => g.hunt.cooldownSeconds);
+  add('huntSanity', obs.huntSanity != null, (g) => (g.hunt.maxSanity > 50 ? 1 : 0));
+  for (const f of BEHAVIOR_FILTERS) add(f.id, state.behavior?.[f.id], (g) => (f.matches(g) ? 1 : 0));
+  return tests;
+}
+
+/**
+ * Який доказ перевірити далі. Для кожного невідомого доказу рахуємо, скільки
+ * привидів лишиться, якщо його знайти і якщо його виключити. Найкращий той,
+ * у якого гірший з двох результатів найменший (найрівніше ділить список).
+ */
+export function suggestNextEvidence(ghosts, evidenceIds, state, evidenceCount) {
+  const { remaining } = filterGhosts(ghosts, state, evidenceCount);
+  const total = remaining.length;
+  if (total <= 1) return [];
+  const clean = { ...state, obs: usableObservations(ghosts, state.obs).obs };
+
+  const options = [];
+  for (const id of evidenceIds) {
+    const current = state.evidence?.[id] ?? 'unknown';
+    if (current !== 'unknown') continue;
+    const count = (value) => {
+      const trial = { ...clean, evidence: { ...clean.evidence, [id]: value } };
+      return remaining.filter((g) => checkGhost(g, trial, evidenceCount) === null).length;
+    };
+    const ifFound = count('found');
+    const ifNotFound = count('excluded');
+    // Немає сенсу шукати: знайти неможливо, або результат нічого не змінить.
+    if (ifFound === 0 || ifNotFound === 0) continue;
+    if (ifFound === total && ifNotFound === total) continue;
+    options.push({ evidence: id, ifFound, ifNotFound });
+  }
+
+  const order = new Map(evidenceIds.map((id, i) => [id, i]));
+  options.sort(
+    (a, b) =>
+      Math.max(a.ifFound, a.ifNotFound) - Math.max(b.ifFound, b.ifNotFound) ||
+      a.ifFound + a.ifNotFound - (b.ifFound + b.ifNotFound) ||
+      order.get(a.evidence) - order.get(b.evidence),
+  );
+  return options;
+}

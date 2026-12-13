@@ -1,0 +1,288 @@
+// Вкладка «Сценарій»: таймери, покроковий чекліст, нотатки. Плюс смужка таймерів у шапці.
+
+import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase } from './timers.js';
+import { $, esc } from './dom.js';
+import { seconds } from './i18n.js';
+
+const LINK_LABELS = { ghost: 'Привид →', room: 'Кімната →', timers: 'Таймери ↑' };
+
+let lastPassed = {}; // id таймера → скільки позначок уже пройдено (для вібрації)
+let huntCollapsedFor = null; // мітка старту полювання, для якого великий екран згорнуто
+let lastHuntPhase = null;
+const RING = 2 * Math.PI * 52; // довжина кола на великому екрані полювання
+let notesTimer = null;
+let openTips = new Set();
+
+/** ctx: { state, data, update(mutator), render(), save(), goTab(tab) } */
+export function bindScenarioView(ctx) {
+  $('notes').addEventListener('input', (e) => {
+    ctx.state.notes = e.target.value;
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(() => ctx.save(), 400);
+  });
+  setInterval(() => tick(ctx), 250);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('hunt-overlay').hidden) {
+      huntCollapsedFor = ctx.state.timers.hunt ?? null;
+      tick(ctx);
+    }
+  });
+}
+
+function specs(ctx) {
+  const { state, data } = ctx;
+  const difficulty = data.difficulties.find((d) => d.id === state.difficulty);
+  const mapSize = data.maps.find((m) => m.id === state.mapId)?.size;
+  return data.timers.map((def) => timerSpec(def, { difficulty, mapSize }));
+}
+
+export function handleScenarioAction(ctx, action, id) {
+  const { state } = ctx;
+  switch (action) {
+    case 'timer-start':
+      lastPassed[id] = 0;
+      return ctx.update(() => (state.timers[id] = Date.now()));
+    case 'timer-stop':
+      delete lastPassed[id];
+      return ctx.update(() => delete state.timers[id]);
+    case 'timer-hunt': {
+      // «Полювання почалось»: записати, через скільки секунд від старту таймера, зупинити його
+      // й одразу запустити таймер полювання.
+      const def = ctx.data.timers.find((t) => t.id === id);
+      const startedAt = state.timers[id];
+      if (!def?.records || !startedAt) return false;
+      delete lastPassed[id];
+      lastPassed.hunt = 0;
+      return ctx.update(() => {
+        state.obs[def.records] = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+        delete state.timers[id];
+        state.timers.hunt = Date.now();
+      });
+    }
+    case 'hunt-end':
+      // Полювання скінчилось: зупинити його таймер і одразу запустити паузу між полюваннями.
+      delete lastPassed.hunt;
+      lastPassed.cooldown = 0;
+      return ctx.update(() => {
+        delete state.timers.hunt;
+        state.timers.cooldown = Date.now();
+      });
+    case 'hunt-hide':
+      huntCollapsedFor = state.timers.hunt ?? null;
+      return tick(ctx);
+    case 'hunt-show':
+      huntCollapsedFor = null;
+      return tick(ctx);
+    case 'step':
+      return ctx.update(() => {
+        state.scenario = state.scenario.includes(id) ? state.scenario.filter((x) => x !== id) : [...state.scenario, id];
+      });
+    case 'step-tip':
+      if (openTips.has(id)) openTips.delete(id);
+      else openTips.add(id);
+      return ctx.render();
+    case 'go':
+      // Таймери — перша панель вкладки «Сценарій», тож досить відкрити вкладку зверху.
+      return ctx.goTab(id === 'timers' ? 'scenario' : id);
+    default:
+      return false;
+  }
+}
+
+export const SCENARIO_ACTIONS = [
+  'timer-start',
+  'timer-stop',
+  'timer-hunt',
+  'hunt-end',
+  'hunt-hide',
+  'hunt-show',
+  'step',
+  'step-tip',
+  'go',
+];
+
+// ---------- Малювання ----------
+
+export function renderScenario(ctx) {
+  const { state, data } = ctx;
+  const list = specs(ctx);
+  const now = Date.now();
+
+  $('timers').innerHTML = list
+    .map((spec) => timerCard(spec, timerStatus(spec, state.timers[spec.id] ?? null, now), state.obs))
+    .join('');
+
+  const progress = scenarioProgress(data.phases, state.scenario);
+  $('scenario-count').textContent = `${progress.done} з ${progress.total}`;
+  const done = new Set(state.scenario);
+  $('scenario').innerHTML = data.phases
+    .map((phase, i) => {
+      const p = progress.byPhase[i];
+      const current = progress.current === phase.id;
+      return `<div class="phase${current ? ' phase-current' : ''}${p.done === p.total ? ' phase-done' : ''}">
+        <h3 class="phase-title">${i + 1}. ${esc(phase.title)} <span class="hint-inline">${p.done}/${p.total}</span></h3>
+        <ul class="steps">${phase.steps.map((s) => stepItem(s, done.has(s.id))).join('')}</ul>
+      </div>`;
+    })
+    .join('');
+
+  const notes = $('notes');
+  if (document.activeElement !== notes && notes.value !== state.notes) notes.value = state.notes;
+
+  tick(ctx);
+}
+
+function stepItem(step, isDone) {
+  const open = openTips.has(step.id);
+  return `<li class="step${isDone ? ' step-done' : ''}">
+    <div class="step-row">
+      <button type="button" class="step-check" data-action="step" data-id="${esc(step.id)}" aria-pressed="${isDone}"
+        aria-label="${isDone ? 'Зняти позначку' : 'Виконано'}: ${esc(step.text)}">${isDone ? '✓' : ''}</button>
+      <button type="button" class="step-text" data-action="step-tip" data-id="${esc(step.id)}" aria-expanded="${open}">${esc(step.text)}</button>
+      ${step.link ? `<button type="button" class="step-link" data-action="go" data-id="${step.link}">${LINK_LABELS[step.link]}</button>` : ''}
+    </div>
+    ${open && step.tip ? `<p class="step-tip">${esc(step.tip)}</p>` : ''}
+  </li>`;
+}
+
+function timerCard(spec, st, obs) {
+  const id = esc(spec.id);
+  const recorded = spec.records ? obs?.[spec.records] : null;
+  const recordedLine =
+    recorded !== null && recorded !== undefined
+      ? `<p class="timer-recorded">Записано: полювання через ${seconds(recorded)}.
+          <button type="button" class="obs-link" data-action="go" data-id="ghost">Привид →</button></p>`
+      : '';
+  if (spec.disabled) {
+    return `<div class="timer timer-disabled"><div class="timer-head"><span class="timer-title">${esc(spec.title)}</span></div>
+      <p class="hint">${esc(spec.note)}</p></div>`;
+  }
+  if (!st.running) {
+    // Незапущений таймер — компактний рядок, щоб на телефоні всі вміщались на екран.
+    const summary = spec.markers.map((m) => formatTime(m.at)).join(' · ');
+    return `<div class="timer timer-idle" data-timer="${id}">
+      <div class="timer-head">
+        <span class="timer-title">${esc(spec.title)}${summary ? ` <span class="hint-inline">${summary}</span>` : ''}</span>
+        <button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">Старт</button>
+      </div>
+      ${recordedLine}
+      <p class="hint">${esc(spec.note ?? spec.hint)}</p>
+    </div>`;
+  }
+  const ticks = spec.duration
+    ? spec.markers
+        .filter((m) => m.at < spec.duration)
+        .map((m) => `<span class="timer-tick" style="left:${(m.at / spec.duration) * 100}%"></span>`)
+        .join('')
+    : '';
+  const marks = spec.markers
+    .map((m) => `<li data-at="${m.at}"><span class="mark-time">${formatTime(m.at)}</span> ${esc(m.text)}</li>`)
+    .join('');
+  return `<div class="timer" data-timer="${id}">
+    <div class="timer-head">
+      <span class="timer-title">${esc(spec.title)}</span>
+      <span class="timer-time" data-t="time">0:00</span>
+    </div>
+    ${spec.duration ? `<div class="timer-bar"><div class="timer-fill" data-t="fill"></div>${ticks}</div>` : ''}
+    ${marks ? `<ul class="timer-marks">${marks}</ul>` : ''}
+    <div class="timer-next" data-t="next"></div>
+    ${
+      spec.records
+        ? `<button type="button" class="btn timer-hunt" data-action="timer-hunt" data-id="${id}">Полювання почалось</button>`
+        : ''
+    }
+    <div class="timer-actions">
+      <button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">Заново</button>
+      <button type="button" class="btn" data-action="timer-stop" data-id="${id}">Стоп</button>
+    </div>
+    <p class="hint">${esc(spec.note ?? spec.hint)}</p>
+  </div>`;
+}
+
+/** Оновлює лише цифри й смужки, не перемальовуючи сторінку (щоб не збивати фокус і прокрутку). */
+function tick(ctx) {
+  const { state } = ctx;
+  if (!state) return;
+  const now = Date.now();
+  const running = [];
+
+  for (const spec of specs(ctx)) {
+    const startedAt = state.timers[spec.id] ?? null;
+    const st = timerStatus(spec, startedAt, now);
+    if (st.running) running.push({ spec, st });
+
+    const card = document.querySelector(`.timer[data-timer="${CSS.escape(spec.id)}"]`);
+    if (card && st.running) {
+      card.classList.toggle('timer-running', st.running && !st.done);
+      card.classList.toggle('timer-finished', st.done);
+      card.querySelector('[data-t="time"]').textContent = formatTime(st.elapsed);
+      const fill = card.querySelector('[data-t="fill"]');
+      if (fill) fill.style.width = `${st.progress * 100}%`;
+      for (const li of card.querySelectorAll('.timer-marks li')) {
+        li.classList.toggle('mark-passed', st.running && st.elapsed >= Number(li.dataset.at));
+      }
+      card.querySelector('[data-t="next"]').textContent = !st.running
+        ? ''
+        : st.next
+          ? `До «${st.next.text}»: ${formatTime(st.next.at - st.elapsed)}`
+          : spec.markers.length
+            ? 'Усі позначки пройдено'
+            : '';
+    }
+
+    // Коротка вібрація на кожній новій позначці (лише там, де браузер це вміє).
+    if (st.running) {
+      const prev = lastPassed[spec.id];
+      // Браузер дозволяє вібрацію лише після першого дотику до сторінки.
+      const canVibrate = navigator.userActivation?.hasBeenActive ?? true;
+      if (prev !== undefined && st.passed.length > prev && canVibrate) navigator.vibrate?.(200);
+      lastPassed[spec.id] = st.passed.length;
+    }
+  }
+
+  const strip = $('timer-strip');
+  strip.hidden = running.length === 0;
+  const html = running
+    .map(({ spec, st }) => {
+      // Полювання в шапці відкриває великий екран, решта — вкладку з таймерами.
+      const action = spec.id === 'hunt' ? 'data-action="hunt-show"' : 'data-action="go" data-id="timers"';
+      return `<button type="button" class="strip-item${st.done ? ' strip-done' : ''}" ${action}>${esc(spec.title)} ${formatTime(st.elapsed)}</button>`;
+    })
+    .join('');
+  if (strip.innerHTML !== html) strip.innerHTML = html;
+
+  const hunt = running.find((r) => r.spec.id === 'hunt');
+  updateHuntOverlay(hunt?.spec, hunt?.st, state.timers.hunt ?? null);
+}
+
+const PHASE_TEXT = {
+  grace: { title: 'Пільговий період', sub: (p) => `привид стоїть і не бачить гравців · далі полювання ${formatTime(p.rest)}` },
+  hunt: { title: 'Полювання', sub: () => 'до кінця за звичайної тривалості' },
+  over: { title: 'Мало б закінчитись', sub: () => 'прокляте полювання триває на 20 с довше · не закінчилось — ховайся далі' },
+  open: { title: 'Полювання', sub: () => 'тривалість залежить від налаштувань складності' },
+};
+
+function updateHuntOverlay(spec, st, startedAt) {
+  const overlay = $('hunt-overlay');
+  const visible = Boolean(spec && st?.running && startedAt !== null && huntCollapsedFor !== startedAt);
+  if (overlay.hidden === visible) overlay.hidden = !visible;
+  if (!visible) {
+    lastHuntPhase = null;
+    return;
+  }
+  const p = huntPhase(spec, st);
+  const text = PHASE_TEXT[p.phase];
+  overlay.dataset.phase = p.phase;
+  $('ho-phase').textContent = text.title;
+  $('ho-time').textContent = `${p.phase === 'over' ? '+' : ''}${formatTime(p.phase === 'open' || p.phase === 'over' ? p.big : Math.ceil(p.big))}`;
+  $('ho-sub').textContent = text.sub(p);
+  $('ho-progress').style.strokeDasharray = `${RING}`;
+  $('ho-progress').style.strokeDashoffset = `${RING * (1 - Math.min(1, p.progress))}`;
+  if (lastHuntPhase !== null && lastHuntPhase !== p.phase) {
+    // зміна фази — коротке блимання екрана
+    overlay.classList.remove('ho-flash');
+    void overlay.offsetWidth;
+    overlay.classList.add('ho-flash');
+  }
+  lastHuntPhase = p.phase;
+}

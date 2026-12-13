@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "source": "https://phasmophobia.fandom.com/wiki/Evidence",
+    "license": "CC BY-SA (Phasmophobia Wiki)",
+    "collected": "2026-12-11",
+    "notes": [
+      "Англійські назви взято з вікі.",
+      "Українські назви доказів (name.uk) і спорядження (tool) звірено з журналом і магазином української версії гри 2026-12-11.",
+      "short.uk — скорочення для кнопок (не з гри). color — колір іконки й міток доказу в помічнику."
+    ]
+  },
+  "evidence": [
+    {
+      "id": "emf",
+      "color": "#facc15",
+      "name": { "en": "EMF Level 5", "uk": "ЕМП (рівень 5)" },
+      "short": { "en": "EMF 5", "uk": "ЕМП 5" },
+      "tool": "Детектор ЕМП",
+      "howTo": "Показник рівня 5 на детекторі ЕМП біля місця, де привид щось зробив.",
+      "needsVerification": false
+    },
+    {
+      "id": "dots",
+      "color": "#2dd4bf",
+      "name": { "en": "D.O.T.S Projector", "uk": "Проєктор D.O.T.S" },
+      "short": { "en": "D.O.T.S", "uk": "D.O.T.S" },
+      "tool": "Проєктор D.O.T.S",
+      "howTo": "Силует привида в світлі проєктора D.O.T.S, наживо або через відеокамеру.",
+      "needsVerification": false
+    },
+    {
+      "id": "uv",
+      "color": "#a78bfa",
+      "name": { "en": "Ultraviolet", "uk": "Ультрафіолет" },
+      "short": { "en": "UV", "uk": "УФ" },
+      "tool": "Ультрафіолетове світло",
+      "howTo": "Відбитки пальців, рук або сліди під ультрафіолетовим світлом: двері, вимикачі, сіль.",
+      "needsVerification": false
+    },
+    {
+      "id": "freezing",
+      "color": "#60a5fa",
+      "name": { "en": "Freezing Temperatures", "uk": "Мінусова температура" },
+      "short": { "en": "Freezing", "uk": "Мінус" },
+      "tool": "Термометр",
+      "howTo": "Показання нижче 0 °C (32 °F) на термометрі.",
+      "needsVerification": false
+    },
+    {
+      "id": "orbs",
+      "color": "#e2e8f0",
+      "name": { "en": "Ghost Orb", "uk": "Примарний вогник" },
+      "short": { "en": "Orbs", "uk": "Вогник" },
+      "tool": "Відеокамера",
+      "howTo": "Світлі кульки, що пливуть у кадрі: відеокамера, відеопотік у фургоні або спорядження на голову.",
+      "needsVerification": false
+    },
+    {
+      "id": "writing",
+      "color": "#f472b6",
+      "name": { "en": "Ghost Writing", "uk": "Примарні записи" },
+      "short": { "en": "Writing", "uk": "Записи" },
+      "tool": "Книга примарних записів",
+      "howTo": "Покласти книгу примарних записів у кімнаті привида й дочекатися, поки він у ній напише.",
+      "needsVerification": false
+    },
+    {
+      "id": "spiritBox",
+      "color": "#fb923c",
+      "name": { "en": "Spirit Box", "uk": "Радіоприймач" },
+      "short": { "en": "Spirit Box", "uk": "Радіо" },
+      "tool": "Радіоприймач",
+      "howTo": "Поставити запитання в кімнаті привида й почути відповідь у радіоприймачі.",
+      "needsVerification": false
+    }
+  ]
+}

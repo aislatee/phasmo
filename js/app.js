@@ -1,0 +1,574 @@
+// Інтерфейс: завантажує дані, малює сторінку, обробляє натискання.
+
+import {
+  nextEvidenceState,
+  resolveEvidenceCount,
+  filterGhosts,
+  suggestNextEvidence,
+  suggestBehaviorTests,
+  BEHAVIOR_FILTERS,
+} from './filter.js';
+import { loadState, saveState, resetInvestigation, TABS } from './state.js';
+import { bindRoomView, handleRoomAction, renderRooms } from './room-view.js';
+import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTIONS } from './scenario-view.js';
+import { $, esc } from './dom.js';
+import { createWakeLock } from './wakelock.js';
+import { evidenceIcon } from './icons.js';
+import { showToast, bindToast } from './toast.js';
+import {
+  BEHAVIOR_LABELS,
+  EVIDENCE_STATE_LABELS,
+  EVIDENCE_STATE_MARKS,
+  nameOf,
+  shortOf,
+  pluralEvidence,
+  pluralGhosts,
+  formatReason,
+  formatBehaviorTest,
+  seconds,
+} from './i18n.js';
+
+let data;
+let state;
+const expanded = new Set(); // розгорнуті картки привидів (не зберігаються)
+
+// Для анімацій: що було на екрані до останньої зміни.
+let prevRemainingIds = null;
+let prevCountText = '';
+let prevSuggestionHtml = '';
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Перезапустити CSS-анімацію класу cls на елементі. */
+function replayAnimation(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+// Контекст для модулів вкладок: state читається через геттер, бо «Нове» замінює об'єкт.
+const ctx = {
+  get state() {
+    return state;
+  },
+  get data() {
+    return data;
+  },
+  update: (mutator) => update(mutator),
+  render: () => render(),
+  save: () => saveState(localStorage, state),
+  goTab: (tab) => goTab(tab),
+};
+
+function goTab(tab) {
+  if (!TABS.includes(tab)) return;
+  update(() => (state.tab = tab));
+  window.scrollTo(0, 0);
+}
+
+async function loadJson(path) {
+  // no-cache: браузер перевіряє, чи не оновився JSON, інакше правки даних не видно.
+  const res = await fetch(path, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return res.json();
+}
+
+async function init() {
+  try {
+    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, scenarioFile] = await Promise.all([
+      loadJson('data/ghosts.json'),
+      loadJson('data/evidence.json'),
+      loadJson('data/difficulty.json'),
+      loadJson('data/maps.json'),
+      loadJson('data/room-weights.json'),
+      loadJson('data/timers.json'),
+      loadJson('data/scenario.json'),
+    ]);
+    data = {
+      ghosts: ghostsFile.ghosts,
+      ghostsMeta: ghostsFile.meta,
+      evidence: evidenceFile.evidence,
+      evidenceById: new Map(evidenceFile.evidence.map((e) => [e.id, e])),
+      difficulties: difficultyFile.difficulties,
+      maps: mapsFile.maps,
+      weightDefs: weightsFile.weights,
+      timers: timersFile.timers,
+      phases: scenarioFile.phases,
+    };
+  } catch (err) {
+    $('loading').hidden = true;
+    const box = $('load-error');
+    box.hidden = false;
+    box.textContent =
+      location.protocol === 'file:'
+        ? 'Не вдалося завантажити дані: сторінку відкрито як файл. Запусти простий сервер (python -m http.server 8000) і відкрий http://localhost:8000.'
+        : `Не вдалося завантажити дані (${err.message}).`;
+    return;
+  }
+
+  state = loadState(
+    localStorage,
+    data.evidence.map((e) => e.id),
+    data.difficulties.map((d) => d.id),
+    data.ghosts.map((g) => g.id),
+    {
+      mapIds: data.maps.map((m) => m.id),
+      weightKeys: Object.keys(data.weightDefs),
+      timerIds: data.timers.map((t) => t.id),
+      stepIds: data.phases.flatMap((p) => p.steps.map((s) => s.id)),
+    },
+  );
+  document.addEventListener('click', onClick);
+  bindToast();
+  $('observations').addEventListener('change', onObservationInput);
+  bindRoomView(ctx);
+  bindScenarioView(ctx);
+  $('loading').hidden = true;
+  $('app').hidden = false;
+  $('tabs').hidden = false;
+  setupWakeLock();
+  setupOffline();
+  render();
+}
+
+// ---------- Екран і офлайн ----------
+
+let wakeLock;
+
+function setupWakeLock() {
+  wakeLock = createWakeLock(renderWake);
+  if (!wakeLock.supported) return; // напр., сторінка відкрита не через https/localhost
+  $('wake-toggle').hidden = false;
+  $('wake-toggle').addEventListener('click', () => {
+    update(() => (state.keepAwake = !state.keepAwake));
+    wakeLock.set(state.keepAwake);
+  });
+  if (state.keepAwake) wakeLock.set(true);
+}
+
+function renderWake() {
+  const btn = $('wake-toggle');
+  if (!wakeLock?.supported) return;
+  btn.setAttribute('aria-pressed', String(state.keepAwake));
+  btn.title = state.keepAwake
+    ? wakeLock.active
+      ? 'Екран не вимикається. Натисни, щоб вимкнути.'
+      : 'Увімкнено, але браузер поки не дав заборонити вимкнення екрана.'
+    : 'Не вимикати екран';
+}
+
+function setupOffline() {
+  const show = () => {
+    const box = $('net-status');
+    box.hidden = navigator.onLine;
+    box.textContent = 'Немає мережі: сторінка працює з кешу.';
+  };
+  window.addEventListener('online', show);
+  window.addEventListener('offline', show);
+  show();
+
+  // Service worker працює лише на https або localhost.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      /* без офлайн-режиму сторінка все одно працює */
+    });
+  }
+}
+
+function evidenceCount() {
+  return resolveEvidenceCount(data.difficulties, state.difficulty, state.customEvidenceCount);
+}
+
+function update(mutator) {
+  mutator();
+  saveState(localStorage, state);
+  render();
+}
+
+function onClick(event) {
+  const target = event.target.closest('[data-action]');
+  if (target) handleAction(target.dataset.action, target.dataset.id);
+  else if (event.target.closest('#lang-toggle')) update(() => (state.lang = state.lang === 'uk' ? 'en' : 'uk'));
+  else if (event.target.closest('#reset')) startNewInvestigation();
+}
+
+/** «Нове»: скинути одразу, а на кілька секунд дати «Повернути» (без системного діалогу). */
+function startNewInvestigation() {
+  const snapshot = structuredClone(state);
+  const wasExpanded = new Set(expanded);
+  expanded.clear();
+  update(() => (state = resetInvestigation(state, data.evidence.map((e) => e.id))));
+  showToast('Нове розслідування: відмітки, таймери й нотатки скинуто.', {
+    actionLabel: 'Повернути',
+    onAction: () => {
+      wasExpanded.forEach((id) => expanded.add(id));
+      update(() => (state = snapshot));
+    },
+  });
+}
+
+function handleAction(action, id) {
+  if (action.startsWith('room-')) return handleRoomAction(ctx, action, id);
+  if (SCENARIO_ACTIONS.includes(action)) return handleScenarioAction(ctx, action, id);
+  switch (action) {
+    case 'tab':
+      return goTab(id);
+    case 'difficulty':
+      return update(() => (state.difficulty = id));
+    case 'custom-count':
+      return update(() => (state.customEvidenceCount = Number(id)));
+    case 'evidence':
+      return update(() => (state.evidence[id] = nextEvidenceState(state.evidence[id])));
+    case 'behavior':
+      return update(() => (state.behavior[id] = !state.behavior[id]));
+    case 'obs-clear':
+      return update(() => (state.obs[id] = null));
+    case 'ghost-view':
+      return update(() => (state.ghostView = id === 'table' ? 'table' : 'list'));
+    case 'table-open':
+      // з таблиці — до картки привида в списку
+      expanded.add(id);
+      update(() => (state.ghostView = 'list'));
+      return document.querySelector(`[data-action="toggle"][data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
+    case 'strike': {
+      update(() => state.struck.push(id));
+      const ghost = data.ghosts.find((g) => g.id === id);
+      return showToast(`${nameOf(ghost, state.lang)}: викреслено.`, {
+        actionLabel: 'Повернути',
+        onAction: () => update(() => (state.struck = state.struck.filter((x) => x !== id))),
+      });
+    }
+    case 'unstrike':
+      return update(() => (state.struck = state.struck.filter((x) => x !== id)));
+    case 'toggle':
+      if (expanded.has(id)) expanded.delete(id);
+      else expanded.add(id);
+      return render();
+  }
+}
+
+// ---------- Малювання ----------
+
+function render() {
+  const n = evidenceCount();
+  const lang = state.lang;
+  $('lang-toggle').textContent = lang === 'uk' ? 'УКР' : 'ENG';
+  renderWake();
+  for (const tab of document.querySelectorAll('#tabs .tab')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.id === state.tab));
+  }
+  $('tab-ghost').hidden = state.tab !== 'ghost';
+  $('tab-room').hidden = state.tab !== 'room';
+  $('tab-scenario').hidden = state.tab !== 'scenario';
+  renderRooms(ctx);
+  renderScenario(ctx);
+  renderDifficulty(n);
+  renderEvidence(lang);
+  renderBehavior();
+
+  const { remaining, excluded, ignoredObservations } = filterGhosts(data.ghosts, state, n);
+  renderObservations(ignoredObservations);
+  const countText = `${remaining.length} з ${data.ghosts.length}`;
+  $('count').textContent = countText;
+  if (prevCountText && countText !== prevCountText && !reduceMotion()) replayAnimation($('count'), 'count-bump');
+  prevCountText = countText;
+
+  renderSuggestion(remaining, n, lang);
+  const suggestionHtml = $('suggestion').innerHTML;
+  if (prevSuggestionHtml && suggestionHtml !== prevSuggestionHtml && !reduceMotion()) {
+    replayAnimation($('suggestion'), 'sugg-fade');
+  }
+  prevSuggestionHtml = suggestionHtml;
+  const asTable = state.ghostView === 'table';
+  for (const b of document.querySelectorAll('[data-action="ghost-view"]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.id === state.ghostView));
+  }
+  $('ghosts').hidden = asTable;
+  $('ghost-table').hidden = !asTable;
+  renderGhostList(asTable ? [] : remaining, n, lang);
+  $('ghost-table').innerHTML = asTable ? ghostTable(remaining, n, lang) : '';
+  $('excluded-wrap').hidden = excluded.length === 0;
+  $('excluded-summary').textContent = `Виключені (${excluded.length})`;
+  $('excluded').innerHTML = excluded.map(({ ghost, reason }) => ghostItem(ghost, reason, n, lang)).join('');
+  renderFooter();
+}
+
+function renderDifficulty(n) {
+  $('difficulty').innerHTML = data.difficulties
+    .map(
+      (d) =>
+        `<button type="button" class="seg" data-action="difficulty" data-id="${d.id}" aria-pressed="${d.id === state.difficulty}">${esc(d.name)}</button>`,
+    )
+    .join('');
+
+  const current = data.difficulties.find((d) => d.id === state.difficulty);
+  const custom = $('custom-count');
+  custom.hidden = current.evidenceCount !== null;
+  custom.innerHTML =
+    '<span class="seg-label">Доказів:</span>' +
+    (current.evidenceOptions ?? [])
+      .map(
+        (k) =>
+          `<button type="button" class="seg" data-action="custom-count" data-id="${k}" aria-pressed="${k === n}">${k}</button>`,
+      )
+      .join('');
+
+  const parts = [`Привид дає ${n} ${pluralEvidence(n)}.`];
+  if (current.setupSeconds) parts.push(`Підготовка: ${current.setupSeconds / 60} хв.`);
+  if (current.graceSeconds) parts.push(`Пільговий період полювання: ${current.graceSeconds} с.`);
+  if (n === 0) parts.push('Визначай за поведінкою. Мімік усе одно показує примарний вогник.');
+  else if (n < 3) parts.push('Частина доказів схована: став «немає», лише коли впевнений.');
+  $('difficulty-hint').textContent = parts.join(' ');
+}
+
+function renderEvidence(lang) {
+  $('evidence').innerHTML = data.evidence
+    .map((e) => {
+      const st = state.evidence[e.id];
+      return `<button type="button" class="ev ev-${st}" data-action="evidence" data-id="${e.id}" style="--ev:${esc(e.color)}"
+        aria-label="${esc(nameOf(e, lang))}: ${EVIDENCE_STATE_LABELS[st]}">
+        <span class="ev-icon">${evidenceIcon(e.id, 24)}<span class="ev-mark" aria-hidden="true">${EVIDENCE_STATE_MARKS[st]}</span></span>
+        <span class="ev-text"><span class="ev-name">${esc(shortOf(e, lang))}</span><span class="ev-tool">${esc(e.tool)}</span></span>
+      </button>`;
+    })
+    .join('');
+}
+
+function renderBehavior() {
+  $('behavior').innerHTML = BEHAVIOR_FILTERS.map(
+    (f) =>
+      `<button type="button" class="chip" data-action="behavior" data-id="${f.id}" aria-pressed="${!!state.behavior[f.id]}">${esc(BEHAVIOR_LABELS[f.id])}</button>`,
+  ).join('');
+}
+
+const OBS_IGNORED_TEXT = {
+  huntSanity: 'Жоден привид не полює при такому глузді — мабуть, це було прокляте полювання. Не враховано.',
+  incenseHuntAt: 'Так рано після пахощів звичайне полювання не починається: прокляте полювання або пахощі не влучили. Не враховано.',
+  cooldownHuntAt: 'Так швидко після попереднього звичайне полювання не починається: мабуть, прокляте. Не враховано.',
+};
+
+/** Блок «Під час полювань»: глузд вводиться числом, час після пахощів і паузи — таймерами. */
+function renderObservations(ignored) {
+  const box = $('observations');
+  const obs = state.obs;
+  const clear = (id) =>
+    `<button type="button" class="obs-clear" data-action="obs-clear" data-id="${id}" aria-label="Стерти">✕</button>`;
+  const warn = (id) => (ignored.includes(id) ? `<p class="obs-warn">${OBS_IGNORED_TEXT[id]}</p>` : '');
+  const timed = (id, label, timerTitle) =>
+    `<div class="obs-row">
+      <span class="obs-label">${label}</span>
+      ${
+        obs[id] !== null
+          ? `<strong class="obs-value">${seconds(obs[id])}</strong>${clear(id)}`
+          : `<button type="button" class="obs-link" data-action="go" data-id="timers">таймер «${timerTitle}» ↑</button>`
+      }
+    </div>${warn(id)}`;
+
+  box.innerHTML = `
+    <div class="obs-row">
+      <label class="obs-label" for="obs-sanity">Середній глузд, коли почалось полювання</label>
+      <span class="obs-input"><input id="obs-sanity" type="number" inputmode="numeric" min="0" max="100" step="1"
+        placeholder="—" value="${obs.huntSanity ?? ''}"> %</span>
+      ${obs.huntSanity !== null ? clear('huntSanity') : ''}
+    </div>${warn('huntSanity')}
+    ${timed('incenseHuntAt', 'Полювання почалось після пахощів через', 'Пахощі')}
+    ${timed('cooldownHuntAt', 'Нове полювання почалось після попереднього через', 'Пауза між полюваннями')}
+    <p class="hint">Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.</p>`;
+}
+
+function onObservationInput(event) {
+  if (event.target.id !== 'obs-sanity') return;
+  const raw = event.target.value.trim();
+  const v = raw === '' ? null : Math.round(Number(raw));
+  update(() => (state.obs.huntSanity = v !== null && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null));
+}
+
+function renderSuggestion(remaining, n, lang) {
+  const box = $('suggestion');
+  if (remaining.length === 0) {
+    box.className = 'suggestion suggestion-bad';
+    box.innerHTML = 'Жоден привид не підходить. Перевір відмітки: можливо, якийсь доказ відмічено помилково.';
+    return;
+  }
+  if (remaining.length === 1) {
+    box.className = 'suggestion suggestion-done';
+    box.innerHTML = `Це <strong>${esc(nameOf(remaining[0], lang))}</strong>.`;
+    return;
+  }
+  const tips = suggestNextEvidence(
+    data.ghosts,
+    data.evidence.map((e) => e.id),
+    state,
+    n,
+  );
+  box.className = 'suggestion';
+
+  // Перевірки поведінки показуємо, коли докази вже не допомагають або привидів лишилось небагато,
+  // інакше список на 20 імен тільки заважає.
+  const tests = tips.length === 0 || remaining.length <= 8 ? suggestBehaviorTests(remaining, state) : [];
+  const testsHtml = tests.length
+    ? `<div class="sugg-tests"><div class="sugg-tests-title">Розрізнити поведінкою:</div><ul>${tests
+        .slice(0, 3)
+        .map((t) => {
+          const { title, detail } = formatBehaviorTest(t, lang);
+          return `<li><strong>${esc(title)}</strong> — ${esc(detail)}</li>`;
+        })
+        .join('')}</ul></div>`
+    : '';
+
+  if (tips.length === 0) {
+    box.innerHTML = `<div class="sugg-title">Докази більше не розрізняють цих привидів</div>${
+      testsHtml || '<div class="sugg-how">Дивись на ознаки в картках привидів.</div>'
+    }`;
+    return;
+  }
+  const [best, ...rest] = tips;
+  const e = data.evidenceById.get(best.evidence);
+  const alt = rest
+    .slice(0, 2)
+    .map((t) => `${esc(shortOf(data.evidenceById.get(t.evidence), lang))} (${t.ifFound}/${t.ifNotFound})`)
+    .join(', ');
+  box.innerHTML = `
+    <div class="sugg-title">Перевір далі: <strong>${esc(nameOf(e, lang))}</strong></div>
+    <div class="sugg-how">${esc(e.howTo)}</div>
+    <div class="sugg-math">Є → лишиться ${best.ifFound} ${pluralGhosts(best.ifFound)}, немає → ${best.ifNotFound}</div>
+    ${alt ? `<div class="sugg-alt">Або: ${alt}</div>` : ''}
+    ${testsHtml}`;
+}
+
+/**
+ * Список привидів з анімацією змін: ті, хто щойно відпав, ще мить лишаються в списку
+ * й плавно зникають; ті, хто повернувся, плавно з'являються. Без анімацій, якщо їх вимкнено в системі.
+ */
+function renderGhostList(remaining, n, lang) {
+  const list = $('ghosts');
+  const currentIds = remaining.map((g) => g.id);
+  const animate = prevRemainingIds !== null && list.childElementCount > 0 && !reduceMotion();
+  const leaving = animate ? prevRemainingIds.filter((id) => !currentIds.includes(id)) : [];
+  const entering = animate ? currentIds.filter((id) => !prevRemainingIds.includes(id)) : [];
+  prevRemainingIds = $('ghost-table').hidden ? currentIds : null;
+
+  const shown = data.ghosts.filter((g) => currentIds.includes(g.id) || leaving.includes(g.id));
+  list.innerHTML = shown.map((g) => ghostItem(g, null, n, lang)).join('');
+  if (!animate) return;
+  for (const id of leaving) list.querySelector(`[data-ghost="${id}"]`)?.classList.add('ghost-leaving');
+  for (const id of entering) list.querySelector(`[data-ghost="${id}"]`)?.classList.add('ghost-entering');
+  if (leaving.length) {
+    setTimeout(() => list.querySelectorAll('.ghost-leaving').forEach((el) => el.remove()), 380);
+  }
+}
+
+/**
+ * Таблиця «привиди × докази»: рядок на привида, стовпчик на доказ.
+ * ● — доказ є в привида (колір доказу; зелений — знайдено), ★ — гарантований, ◌ — фальшивий (Мімік).
+ */
+function ghostTable(remaining, n, lang) {
+  if (!remaining.length) return '';
+  const head = data.evidence
+    .map(
+      (e) =>
+        `<th scope="col" class="th-${state.evidence[e.id]}" style="--ev:${esc(e.color)}" title="${esc(nameOf(e, lang))}: ${
+          EVIDENCE_STATE_LABELS[state.evidence[e.id]]
+        }">${evidenceIcon(e.id, 18)}<span class="sr-only">${esc(nameOf(e, lang))}</span></th>`,
+    )
+    .join('');
+  const rows = remaining
+    .map((g) => {
+      const forced = n >= 1 ? g.forcedEvidence : [];
+      const cells = data.evidence
+        .map((e) => {
+          const st = state.evidence[e.id];
+          const label = nameOf(e, lang);
+          if (g.evidence.includes(e.id)) {
+            const isForced = forced.includes(e.id);
+            return `<td><span class="dot dot-${st}${isForced ? ' dot-forced' : ''}" style="--ev:${esc(e.color)}"
+              title="${esc(label)}${isForced ? ' (гарантований)' : ''}">${isForced ? '★' : st === 'found' ? '✓' : ''}</span></td>`;
+          }
+          if ((g.fakeEvidence ?? []).includes(e.id)) {
+            return `<td><span class="dot dot-fake" style="--ev:${esc(e.color)}" title="${esc(label)} (фальшивий, є завжди)"></span></td>`;
+          }
+          return '<td><span class="dot-none" aria-hidden="true"></span></td>';
+        })
+        .join('');
+      return `<tr>
+        <th scope="row"><button type="button" class="et-name" data-action="table-open" data-id="${g.id}">${esc(nameOf(g, lang))}${
+          g.needsVerification ? ' <span class="warn">⚠</span>' : ''
+        }</button></th>${cells}</tr>`;
+    })
+    .join('');
+  return `<table class="ghost-table">
+      <thead><tr><th scope="col"><span class="sr-only">Привид</span></th>${head}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="hint">● є такий доказ (зелений — уже знайдено) · ★ гарантований · ◌ фальшивий. Натисни на ім'я — відкриється картка.</p>`;
+}
+
+function ghostItem(ghost, reason, n, lang) {
+  const open = expanded.has(ghost.id);
+  const forced = n >= 1 ? ghost.forcedEvidence : [];
+  const badge = (id, extraClass, title, text) => {
+    const e = data.evidenceById.get(id);
+    return `<span class="badge badge-${state.evidence[id]}${extraClass}" style="--ev:${esc(e.color)}"${
+      title ? ` title="${title}"` : ''
+    }>${evidenceIcon(id, 14)}${text}</span>`;
+  };
+  const badges = ghost.evidence
+    .map((id) => {
+      const isForced = forced.includes(id);
+      const text = `${esc(shortOf(data.evidenceById.get(id), lang))}${isForced ? ' ★' : ''}`;
+      return badge(id, isForced ? ' badge-forced' : '', isForced ? 'Гарантований доказ' : '', text);
+    })
+    .concat(
+      (ghost.fakeEvidence ?? []).map((id) =>
+        badge(id, ' badge-fake', 'Фальшивий доказ, є завжди', `+${esc(shortOf(data.evidenceById.get(id), lang))}`),
+      ),
+    )
+    .join('');
+
+  const struck = reason?.code === 'struck';
+  const sideButton = !reason
+    ? `<button type="button" class="ghost-side" data-action="strike" data-id="${ghost.id}" aria-label="Викреслити ${esc(nameOf(ghost, lang))}" title="Викреслити">✕</button>`
+    : struck
+      ? `<button type="button" class="ghost-side" data-action="unstrike" data-id="${ghost.id}" aria-label="Повернути ${esc(nameOf(ghost, lang))}" title="Повернути">↺</button>`
+      : '';
+
+  const otherLang = lang === 'uk' ? 'en' : 'uk';
+  const details = open
+    ? `<div class="ghost-details">
+        <p class="alt-name">${otherLang === 'en' ? 'англ.' : 'укр.'}: ${esc(nameOf(ghost, otherLang))}</p>
+        <dl>
+          <dt>Полювання</dt><dd>${esc(ghost.hunt.note)}</dd>
+          <dt>Швидкість</dt><dd>${esc(ghost.speed.note)}</dd>
+          <dt>Сила</dt><dd>${esc(ghost.strength)}</dd>
+          <dt>Слабкість</dt><dd>${esc(ghost.weakness)}</dd>
+          <dt>Ознаки</dt><dd><ul>${ghost.tells.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></dd>
+        </dl>
+        ${ghost.needsVerification ? `<p class="verify">⚠ Треба звірити: ${esc(ghost.verificationNotes ?? '')}</p>` : ''}
+      </div>`
+    : '';
+
+  return `<li class="ghost${open ? ' ghost-open' : ''}" data-ghost="${ghost.id}">
+    <div class="ghost-row">
+      <button type="button" class="ghost-main" data-action="toggle" data-id="${ghost.id}" aria-expanded="${open}">
+        <span class="ghost-name">${esc(nameOf(ghost, lang))}${
+          ghost.needsVerification ? ' <span class="warn" title="Дані треба звірити">⚠</span>' : ''
+        }</span>
+        <span class="badges">${badges}</span>
+        ${reason ? `<span class="reason">${esc(formatReason(reason, data.evidenceById, lang))}</span>` : ''}
+      </button>
+      ${sideButton}
+    </div>
+    ${details}
+  </li>`;
+}
+
+function renderFooter() {
+  if ($('footer').childElementCount) return;
+  const meta = data.ghostsMeta;
+  $('footer').innerHTML = `
+    <p>Дані: <a href="https://phasmophobia.fandom.com/wiki/Ghost" target="_blank" rel="noopener">Phasmophobia Wiki</a>
+    (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-SA</a>), перекладено й скорочено, зібрано ${esc(meta.collected)}.
+    Назви кімнат — зі схем вікі, автор схем @fantismal. ⚠ позначає дані, які треба звірити.</p>
+    <p>Неофіційний помічник від гравця, не пов'язаний з розробниками гри. З грою не взаємодіє: усі відмітки ставиш ти.</p>`;
+}
+
+init();
