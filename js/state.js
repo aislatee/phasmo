@@ -20,6 +20,7 @@ export function createInitialState(evidenceIds, previous) {
     lang: previous?.lang ?? 'uk',
     keepAwake: previous?.keepAwake ?? false,
     ghostView: previous?.ghostView ?? 'list', // 'list' | 'table'
+    roomView: previous?.roomView ?? 'plan', // 'plan' | 'tiles'
     evidence: Object.fromEntries(evidenceIds.map((id) => [id, 'unknown'])),
     behavior: Object.fromEntries(BEHAVIOR_FILTERS.map((f) => [f.id, false])),
     obs: { huntSanity: null, incenseHuntAt: null, cooldownHuntAt: null }, // числові спостереження
@@ -61,6 +62,7 @@ export function loadState(storage, evidenceIds, difficultyIds, ghostIds, options
   if (saved.lang === 'uk' || saved.lang === 'en') base.lang = saved.lang;
   if (typeof saved.keepAwake === 'boolean') base.keepAwake = saved.keepAwake;
   if (saved.ghostView === 'list' || saved.ghostView === 'table') base.ghostView = saved.ghostView;
+  if (saved.roomView === 'plan' || saved.roomView === 'tiles') base.roomView = saved.roomView;
   for (const id of evidenceIds) {
     if (EVIDENCE_STATES.includes(saved.evidence?.[id])) base.evidence[id] = saved.evidence[id];
   }

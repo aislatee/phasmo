@@ -1,6 +1,7 @@
 // Вкладка «Кімната»: вибір карти, відмітки кімнат, порада, ваги.
 
 import { resolveMap, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf } from './rooms.js';
+import { planFor, buildFloor, fitLabel } from './plan.js';
 import { $, esc } from './dom.js';
 import { showToast } from './toast.js';
 import { shortOf, temperatureHint } from './i18n.js';
@@ -10,6 +11,15 @@ const TEMP_LABELS = { null: '—', cold: 'холодніше', freezing: 'мін
 
 let expandedRoom = null; // id розгорнутої кімнати (одна за раз)
 let scrollToRoom = null;
+
+const ZOOMS = [1, 1.5, 2, 3];
+let zoom = 0; // індекс у ZOOMS
+const floorCache = new Map(); // «карта поверх» → результат buildFloor
+
+/** Закрити панель відміток (напр., для нового розслідування). */
+export function collapseRoom() {
+  expandedRoom = null;
+}
 
 /** ctx: { state, data, update(mutator), render() } */
 export function bindRoomView(ctx) {
@@ -26,6 +36,21 @@ export function bindRoomView(ctx) {
   });
   $('weights-reset').addEventListener('click', () => ctx.update(() => (ctx.state.roomWeights = {})));
   fillMapSelect(ctx.data.maps);
+
+  // Кімнати на плані — елементи SVG: Enter і пробіл мають працювати, як на кнопках.
+  $('room-floors').addEventListener('keydown', (e) => {
+    const room = e.target.closest('g[data-action]');
+    if (!room || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    room.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  // Поворот телефона змінює ширину — перемалювати план. Зміну лише висоти (панель браузера) ігноруємо.
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    if (ctx.state.tab === 'room' && ctx.state.roomView === 'plan') ctx.render();
+  });
 }
 
 function fillMapSelect(maps) {
@@ -87,7 +112,25 @@ export function handleRoomAction(ctx, action, id) {
   switch (action) {
     case 'room-toggle':
       expandedRoom = expandedRoom === id ? null : id;
+      ctx.render();
+      return keepRoomVisible();
+    case 'room-hide':
+      expandedRoom = null;
       return ctx.render();
+    case 'room-corridor':
+      return showToast(`${id}: тут кімнати привида не буває (коридор або прохід).`, { timeout: 2500 });
+    case 'room-view':
+      return ctx.update(() => (state.roomView = id === 'tiles' ? 'tiles' : 'plan'));
+    case 'room-zoom': {
+      const before = ZOOMS[zoom];
+      zoom = Math.max(0, Math.min(ZOOMS.length - 1, zoom + (id === 'in' ? 1 : -1)));
+      const ratio = ZOOMS[zoom] / before;
+      // лишити в центрі те саме місце
+      const centers = [...document.querySelectorAll('.plan-scroll')].map((el) => (el.scrollLeft + el.clientWidth / 2) * ratio);
+      ctx.render();
+      document.querySelectorAll('.plan-scroll').forEach((el, i) => (el.scrollLeft = centers[i] - el.clientWidth / 2));
+      return undefined;
+    }
     case 'room-top':
       expandedRoom = id;
       scrollToRoom = id;
@@ -180,6 +223,19 @@ export function renderRooms(ctx) {
         .join(' ')}`
     : '';
 
+  const plan = state.roomView === 'plan' ? planFor(data.plans, data.maps, state.mapId) : null;
+  for (const b of document.querySelectorAll('[data-action="room-view"]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.id === state.roomView));
+  }
+  $('plan-bar').hidden = !plan;
+  renderSheet(ctx, plan ? map : null);
+  if (plan) {
+    renderPlan(ctx, map, plan, scoreById, topScore);
+    $('room-hidden-note').textContent = 'Сірі — коридори й проходи, там кімнати привида не буває. План спрощений: розміри приблизні.';
+    scrollToExpanded();
+    return;
+  }
+
   let hidden = 0;
   $('room-floors').innerHTML = map.floors
     .map((floor) => {
@@ -196,10 +252,163 @@ export function renderRooms(ctx) {
     ? `Не показано ${hidden}: ці кімнати не можуть бути кімнатою привида (коридори, проходи).`
     : '';
 
-  if (scrollToRoom) {
-    document.querySelector(`[data-room="${CSS.escape(scrollToRoom)}"]`)?.scrollIntoView({ block: 'center' });
-    scrollToRoom = null;
+  scrollToExpanded();
+}
+
+function scrollToExpanded() {
+  if (!scrollToRoom) return;
+  document.querySelector(`[data-room="${CSS.escape(scrollToRoom)}"]`)?.scrollIntoView({ block: 'center', inline: 'center' });
+  scrollToRoom = null;
+  keepRoomVisible();
+}
+
+/** Панель відміток лежить унизу екрана: якщо вона закрила обрану кімнату, підкрутити сторінку. */
+function keepRoomVisible() {
+  const sheet = $('room-sheet');
+  if (!expandedRoom || sheet.hidden) return;
+  const room = document.querySelector(`g[data-room="${CSS.escape(expandedRoom)}"]`)?.getBoundingClientRect();
+  if (!room) return;
+  const over = room.bottom + 12 - sheet.getBoundingClientRect().top;
+  if (over > 0) window.scrollBy(0, over);
+}
+
+// ---------- План ----------
+
+/** Клас і «жар» кімнати — однакові для плану й плиток. */
+function roomLook(m, score, topScore) {
+  const heat = !m.closed && !m.pinned && score > 0 && topScore > 0 ? Math.round(18 + 42 * (score / topScore)) : 0;
+  if (m.pinned) return { look: 'pinned', heat };
+  if (m.closed) return { look: 'closed', heat };
+  if (score > 0) return { look: score === topScore ? 'hot' : 'warm', heat };
+  return { look: m.checked ? 'empty' : '', heat };
+}
+
+function renderPlan(ctx, map, plan, scoreById, topScore) {
+  const { state } = ctx;
+  const box = $('room-floors');
+  const floors = map.floors.map((floor) => {
+    const key = `${map.id} ${floor.id}`;
+    if (!floorCache.has(key)) floorCache.set(key, buildFloor(plan[floor.id], new Set(floor.rooms.map((r) => r.name))));
+    return { floor, shape: floorCache.get(key) };
+  });
+
+  // Розмір клітинки: вміститись по ширині, але не дрібніше, ніж зручно натискати пальцем.
+  const widest = Math.max(...floors.map((f) => f.shape.w + (f.shape.entrance?.side === 'left' ? 1 : 0))) + PAD * 2;
+  const fit = Math.floor(box.getBoundingClientRect().width) / widest;
+  const cell = Math.min(30, fit >= 14 ? fit : 19) * ZOOMS[zoom];
+
+  const scrolled = new Map([...box.querySelectorAll('.plan-scroll')].map((el) => [el.dataset.floor, el.scrollLeft]));
+  box.innerHTML = `<div class="plan-floors">${floors
+    .map(({ floor, shape }) => floorSvg(ctx, map, floor, shape, cell, scoreById, topScore))
+    .join('')}</div>`;
+  for (const { floor, shape } of floors) {
+    const key = `${map.id} ${floor.id}`;
+    const el = box.querySelector(`[data-floor="${CSS.escape(key)}"]`);
+    const start = ((shape.entrance?.x ?? shape.x + shape.w / 2) - shape.x + PAD) * cell - el.clientWidth / 2;
+    el.scrollLeft = scrolled.get(key) ?? start;
   }
+}
+
+const PAD = 0.3; // поле навколо плану, у клітинках
+
+function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
+  const { state } = ctx;
+  const byName = new Map(floor.rooms.map((r) => [r.name, r]));
+  const rooms = shape.rooms.map(({ name, d, label }) => {
+    const room = byName.get(name);
+    const m = marksOf(state, room.id);
+    const { look, heat } = roomLook(m, scoreById.get(room.id), topScore);
+    const marks = [m.pinned && '📍', m.temp && '❄', m.emf && `ЕМП${m.emf}`, m.activity && `✋${m.activity}`, m.events && `👁${m.events}`, m.checked && '✓']
+      .filter(Boolean)
+      .join(' ');
+    const marksH = marks && label.h >= 2 ? 0.75 : 0;
+    const fitted = fitLabel(name, { w: label.w, h: label.h - marksH });
+    const cx = label.x + label.w / 2;
+    const lineH = fitted.size * 1.1;
+    const top = label.y + (label.h - marksH - lineH * fitted.lines.length) / 2;
+    // надто дрібний підпис лише заважає: повна назва є на панелі відміток
+    const text =
+      fitted.size * cell < 6.5
+        ? ''
+        : fitted.lines
+            .map((l, i) => `<text x="${cx}" y="${(top + lineH * (i + 0.8)).toFixed(2)}" font-size="${fitted.size.toFixed(2)}">${esc(l)}</text>`)
+            .join('');
+    const marksSize = Math.min(0.62, (label.w - 0.2) / Math.max(1, marks.length * 0.62));
+    const marksText = marks
+      ? `<text class="pr-marks" x="${cx}" y="${(label.y + label.h - (marksH ? 0.3 : 0.12)).toFixed(2)}" font-size="${marksSize.toFixed(2)}">${marks}</text>`
+      : '';
+    const shapePath = `<path d="${d}"></path>`;
+    if (!room.ghostRoom) {
+      return `<g class="pr pr-corridor" data-action="room-corridor" data-id="${esc(name)}"><title>${esc(name)}</title>${shapePath}${text}</g>`;
+    }
+    const open = expandedRoom === room.id;
+    return `<g class="pr${look ? ` pr-${look}` : ''}${open ? ' pr-open' : ''}" data-action="room-toggle" data-id="${esc(room.id)}" data-room="${esc(room.id)}"
+      role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(name)}: ${esc(signalText(m))}${m.checked ? ', перевірено' : ''}"${
+        heat ? ` style="--heat:${heat}%"` : ''
+      }><title>${esc(name)}</title>${shapePath}${text}${marksText}</g>`;
+  });
+  // обрана кімната — останньою, щоб її рамку не перекрили сусіди
+  rooms.sort((a, b) => a.includes(' pr-open"') - b.includes(' pr-open"'));
+
+  const stairs = shape.stairs
+    .map(([x, y, w, h]) => {
+      const steps = [];
+      const along = h >= w;
+      for (let i = 0.5; i < (along ? h : w); i += 0.5) {
+        steps.push(along ? `M${x + 0.2} ${y + i}h${w - 0.4}` : `M${x + i} ${y + 0.2}v${h - 0.4}`);
+      }
+      return `<path class="pr-stairs" d="${steps.join('')}"></path>`;
+    })
+    .join('');
+
+  const door = shape.entrance;
+  const extra = { left: door?.side === 'left' ? 1 : 0, top: door?.side === 'top' ? 1 : 0, bottom: door?.side === 'bottom' && door.y >= shape.y + shape.h ? 1 : 0 };
+  const doorText = !door
+    ? ''
+    : door.side === 'bottom'
+      ? `<text class="pr-door" x="${door.x + 0.5}" y="${door.y + 0.75}" font-size="0.6">▲ вхід</text>`
+      : door.side === 'top'
+        ? `<text class="pr-door" x="${door.x + 0.5}" y="${door.y - 0.3}" font-size="0.6">▼ вхід</text>`
+        : `<text class="pr-door" x="${door.x - 0.5}" y="${door.y + 0.75}" font-size="0.7">▶</text>`;
+
+  const vx = shape.x - PAD - extra.left;
+  const vy = shape.y - PAD - extra.top;
+  const vw = shape.w + PAD * 2 + extra.left;
+  const vh = shape.h + PAD * 2 + extra.top + extra.bottom;
+  return `<div class="plan-floor">
+    <h3 class="floor-title">${esc(floor.name)}</h3>
+    <div class="plan-scroll" data-floor="${esc(`${map.id} ${floor.id}`)}">
+      <svg class="plan" viewBox="${vx} ${vy} ${vw} ${vh}" width="${Math.floor(vw * cell)}" height="${Math.floor(vh * cell)}"
+        role="group" aria-label="План: ${esc(floor.name)}">${rooms.join('')}${stairs}${doorText}</svg>
+    </div>
+  </div>`;
+}
+
+/** Панель відміток унизу екрана для кімнати, обраної на плані. map = null ховає її. */
+function renderSheet(ctx, map) {
+  const sheet = $('room-sheet');
+  let found = null;
+  for (const floor of map?.floors ?? []) {
+    const room = floor.rooms.find((r) => r.id === expandedRoom);
+    if (room) found = { floor, room };
+  }
+  sheet.hidden = !found;
+  $('room-panel').classList.toggle('sheet-open', Boolean(found));
+  if (!found) {
+    sheet.innerHTML = '';
+    return;
+  }
+  const m = marksOf(ctx.state, found.room.id);
+  const id = esc(found.room.id);
+  sheet.innerHTML = `
+    <div class="sheet-head">
+      <div class="sheet-title">${esc(found.room.name)} <span class="hint-inline">${esc(found.floor.name)}</span></div>
+      <button type="button" class="btn btn-small" data-action="room-hide" data-id="${id}" aria-label="Закрити панель">✕</button>
+    </div>
+    <div class="sheet-grid">
+      <button type="button" class="rc rc-checked${m.checked ? ' rc-on' : ''}" data-action="room-check" data-id="${id}" aria-pressed="${m.checked}">✓ Перевірено</button>
+      ${controlButtons(ctx, found.room)}
+    </div>`;
 }
 
 function renderRoomSuggestion(s, difficulty) {
@@ -252,13 +461,9 @@ function roomItem(ctx, room, score, topScore) {
   const m = marksOf(state, room.id);
   const open = expandedRoom === room.id;
   const classes = ['room'];
-  if (m.pinned) classes.push('room-pinned');
-  else if (m.closed) classes.push('room-closed');
-  else if (score > 0 && score === topScore) classes.push('room-hot');
-  else if (score > 0) classes.push('room-warm');
-  else if (m.checked) classes.push('room-empty');
+  const { look, heat } = roomLook(m, score, topScore);
+  if (look) classes.push(`room-${look}`);
   if (open) classes.push('room-open');
-  const heat = !m.closed && !m.pinned && score > 0 && topScore > 0 ? Math.round(18 + 42 * (score / topScore)) : 0;
 
   const chips = [];
   if (m.pinned) chips.push('<span class="mini mini-pin">📍 тут</span>');
@@ -270,6 +475,29 @@ function roomItem(ctx, room, score, topScore) {
   const scoreText = m.closed || score === undefined || score === 0 ? '' : `<span class="room-score">${score > 0 ? '+' : ''}${score}</span>`;
 
   const id = esc(room.id);
+  const controls = open
+    ? `<li class="room-controls" aria-label="Відмітки: ${esc(room.name)}">
+        <div class="rc-title">${esc(room.name)}</div>
+        ${controlButtons(ctx, room)}
+      </li>`
+    : '';
+
+  return `<li class="${classes.join(' ')}" data-room="${id}"${heat ? ` style="--heat:${heat}%"` : ''}>
+      <button type="button" class="room-main" data-action="room-toggle" data-id="${id}" aria-expanded="${open}">
+        <span class="room-name">${esc(room.name)}</span>
+        <span class="room-chips">${chips.join('')}</span>
+        ${scoreText}
+      </button>
+      <button type="button" class="room-check" data-action="room-check" data-id="${id}" aria-pressed="${m.checked}"
+        aria-label="${m.checked ? 'Зняти «перевірено»' : 'Позначити перевіреною'}: ${esc(room.name)}">✓</button>
+    </li>${controls}`;
+}
+
+/** Кнопки відміток кімнати — спільні для плиток і панелі на плані. */
+function controlButtons(ctx, room) {
+  const { state, data } = ctx;
+  const m = marksOf(state, room.id);
+  const id = esc(room.id);
   const lang = state.lang;
   const evidenceLinks = [];
   if (m.temp === 'freezing' && state.evidence.freezing !== 'found') {
@@ -279,10 +507,7 @@ function roomItem(ctx, room, score, topScore) {
     evidenceLinks.push(['emf', shortOf(data.evidenceById.get('emf'), lang)]);
   }
 
-  const controls = open
-    ? `<li class="room-controls" aria-label="Відмітки: ${esc(room.name)}">
-        <div class="rc-title">${esc(room.name)}</div>
-        <button type="button" class="rc rc-temp-${m.temp ?? 'none'}" data-action="room-temp" data-id="${id}">🌡 ${TEMP_LABELS[m.temp]}</button>
+  return `<button type="button" class="rc rc-temp-${m.temp ?? 'none'}" data-action="room-temp" data-id="${id}">🌡 ${TEMP_LABELS[m.temp]}</button>
         <button type="button" class="rc${m.emf ? ' rc-on' : ''}" data-action="room-emf" data-id="${id}">ЕМП ${m.emf || '—'}</button>
         <div class="rc-counter">
           <button type="button" class="rc rc-dec" data-action="room-act-dec" data-id="${id}" aria-label="Мінус взаємодія">−</button>
@@ -299,19 +524,7 @@ function roomItem(ctx, room, score, topScore) {
             ([ev, label]) =>
               `<button type="button" class="rc rc-link" data-action="room-evidence" data-id="${ev}">Відмітити доказ «${esc(label)}»</button>`,
           )
-          .join('')}
-      </li>`
-    : '';
-
-  return `<li class="${classes.join(' ')}" data-room="${id}"${heat ? ` style="--heat:${heat}%"` : ''}>
-      <button type="button" class="room-main" data-action="room-toggle" data-id="${id}" aria-expanded="${open}">
-        <span class="room-name">${esc(room.name)}</span>
-        <span class="room-chips">${chips.join('')}</span>
-        ${scoreText}
-      </button>
-      <button type="button" class="room-check" data-action="room-check" data-id="${id}" aria-pressed="${m.checked}"
-        aria-label="${m.checked ? 'Зняти «перевірено»' : 'Позначити перевіреною'}: ${esc(room.name)}">✓</button>
-    </li>${controls}`;
+          .join('')}`;
 }
 
 function renderWeights(defs, overrides) {

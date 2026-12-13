@@ -675,6 +675,70 @@ main { max-width: var(--content); margin: 0 auto; padding: 0 12px; }
 .timer-actions .btn { flex: 1; min-height: var(--tap); font-weight: 600; }
 .timer-start { background: #23375a; border-color: var(--accent); }
 
+/* ---------- План карти ---------- */
+
+.room-count { margin: 0 0 8px; }
+.plan-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+.plan-bar[hidden] { display: none; }
+.plan-bar .hint { flex: 1; margin: 0; }
+.plan-bar .btn { min-width: 44px; font-size: 1.1rem; }
+
+.plan-floors { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.plan-floor { max-width: 100%; }
+.plan-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.plan { display: block; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.plan text { fill: var(--text); text-anchor: middle; font-weight: 600; pointer-events: none; }
+
+.pr { cursor: pointer; outline: none; }
+.pr path {
+  fill: color-mix(in srgb, #f97316 var(--heat, 0%), #2a303b);
+  fill-rule: evenodd;
+  stroke: #0b0d11;
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+  transition: fill 0.25s;
+}
+.pr:hover path { stroke: var(--accent); }
+.pr:focus-visible path { stroke: var(--accent); stroke-width: 0.2; }
+.pr-hot path { stroke: #fb923c; stroke-width: 0.16; }
+.pr-empty path { fill: #1a1e25; }
+.pr-empty text { opacity: 0.55; }
+.pr-closed path { fill: #14171c; }
+.pr-closed text { opacity: 0.35; text-decoration: line-through; }
+.pr-pinned path { fill: #1f6b45; stroke: var(--found); stroke-width: 0.16; }
+.pr-open path { stroke: var(--accent); stroke-width: 0.24; }
+.pr-corridor { cursor: default; }
+.pr-corridor path, .pr-corridor:hover path { fill: #101318; stroke: #0b0d11; }
+.pr-corridor text { opacity: 0.4; font-weight: 400; }
+.plan .pr-marks { opacity: 1; text-decoration: none; }
+.plan .pr-stairs { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 0.07; pointer-events: none; }
+.plan .pr-door { fill: var(--found); font-weight: 700; }
+
+/* Панель відміток унизу екрана: карта лишається видимою над нею */
+.room-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 40;
+  width: min(560px, 100%);
+  transform: translateX(-50%);
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  border: 1px solid var(--accent);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
+}
+.room-sheet[hidden] { display: none; }
+.sheet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sheet-title { flex: 1; font-size: 1.05rem; font-weight: 700; }
+.sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rc-checked { grid-column: 1 / -1; font-weight: 600; }
+/* місце, щоб низ карти можна було прокрутити вище за панель */
+.sheet-open { padding-bottom: 330px; }
+/* підказки — над картою, щоб не закривали кнопки панелі */
+body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: 120px; bottom: auto; }
+
 /* ---------- Анімації змін ---------- */
 
 .ghost-leaving {

@@ -1,0 +1,490 @@
+{
+  "meta": {
+    "notes": [
+      "Власні спрощені плани поверхів, намальовані для помічника. Це не копія чужих схем: розміри й форми приблизні, важливе лише взаємне розташування кімнат.",
+      "rooms: [назва, прямокутники...], прямокутник — [x, y, ширина, висота] у клітинках. Пізніші кімнати малюються поверх попередніх (так зручно ставити намети на галявину).",
+      "stairs — сходи, entrance — [x, y] входу. Restricted-варіанти беруть план основної карти й показують лише свої кімнати.",
+      "Назви й поверхи мають збігатися з maps.json; це перевіряє tests/plan.test.js."
+    ]
+  },
+  "plans": {
+    "tanglewood": {
+      "1F": {
+        "rooms": [
+          ["Ensuite", [0, 0, 3, 3]],
+          ["Master Bedroom", [0, 3, 5, 5], [3, 1, 2, 2]],
+          ["Living Room", [5, 2, 4, 6]],
+          ["Dining Room", [11, 2, 4, 6], [9, 6, 2, 2]],
+          ["Nancy's Room", [0, 8, 3, 5]],
+          ["Foyer", [3, 8, 4, 8]],
+          ["Utility Room", [8, 8, 3, 3]],
+          ["Kitchen", [11, 8, 4, 3]],
+          ["Main Bathroom", [0, 13, 3, 3]],
+          ["Hobby Room", [0, 16, 5, 3]],
+          ["Garage", [8, 11, 7, 8]]
+        ],
+        "stairs": [[9, 2, 2, 4]],
+        "entrance": [6, 16]
+      },
+      "B": { "rooms": [["Basement", [0, 0, 6, 8]]], "stairs": [[0, 1, 2, 4]] }
+    },
+    "edgefield": {
+      "1F": {
+        "rooms": [
+          ["Utility", [0, 0, 3, 2]],
+          ["Kitchen", [0, 2, 5, 4]],
+          ["Toilet", [6, 0, 2, 2]],
+          ["Hallway", [5, 2, 3, 8]],
+          ["Dining Room", [8, 0, 4, 6]],
+          ["Living Room", [0, 6, 5, 6]],
+          ["Garage", [8, 6, 5, 6]]
+        ],
+        "stairs": [[7, 5, 1, 3]],
+        "entrance": [6, 10]
+      },
+      "2F": {
+        "rooms": [
+          ["Space Bedroom", [0, 0, 4, 4]],
+          ["Bathroom", [4, 0, 4, 2]],
+          ["Nursery", [8, 0, 4, 4]],
+          ["Upstairs Hallway", [4, 2, 4, 6], [5, 8, 3, 4]],
+          ["Princess Bedroom", [0, 4, 4, 4]],
+          ["Office", [8, 4, 4, 2]],
+          ["Gamer Bedroom", [0, 8, 5, 4]],
+          ["Master Bedroom", [8, 6, 5, 6]]
+        ],
+        "stairs": [[7, 5, 1, 2]]
+      },
+      "B": {
+        "rooms": [
+          ["Basement", [0, 0, 6, 5], [3, 5, 4, 3]],
+          ["Basement Office", [0, 5, 3, 3]]
+        ],
+        "stairs": [[6, 3, 1, 2]]
+      }
+    },
+    "ridgeview": {
+      "1F": {
+        "rooms": [
+          ["Garage", [0, 0, 5, 7], [0, 7, 2, 2]],
+          ["Toilet", [2, 7, 3, 2]],
+          ["Hallway", [0, 9, 5, 2], [0, 11, 3, 2]],
+          ["Utility", [3, 11, 2, 2]],
+          ["Dining Room", [5, 8, 3, 5]],
+          ["Foyer", [8, 8, 2, 5]],
+          ["Kitchen", [10, 8, 4, 5]],
+          ["Master Bedroom", [14, 7, 3, 8]],
+          ["Living Room", [4, 13, 4, 3]]
+        ],
+        "stairs": [[7, 8, 2, 1]],
+        "entrance": [9, 13]
+      },
+      "2F": {
+        "rooms": [
+          ["Bathroom", [0, 1, 3, 4]],
+          ["Upstairs Hallway", [3, 0, 1, 9], [4, 6, 8, 3]],
+          ["Boy's Bedroom", [4, 0, 3, 5]],
+          ["Upstairs Toilet", [12, 6, 3, 3]],
+          ["Girl's Bedroom", [3, 9, 4, 3]],
+          ["Teen Boy's Bedroom", [8, 9, 4, 3]]
+        ],
+        "stairs": [[8, 6, 3, 1]]
+      },
+      "B": { "rooms": [["Basement", [0, 0, 7, 8]]], "stairs": [[0, 3, 4, 1]] }
+    },
+    "nells-diner": {
+      "1F": {
+        "rooms": [
+          ["Men's Bathroom", [0, 0, 3, 3]],
+          ["Women's Bathroom", [0, 3, 3, 3]],
+          ["Hallway", [3, 0, 2, 6], [0, 6, 5, 2]],
+          ["Break Room", [5, 0, 5, 3]],
+          ["Staff Bathroom", [5, 1, 2, 2]],
+          ["Manager's Office", [10, 0, 3, 3]],
+          ["Staff Hallway", [5, 3, 8, 2], [12, 5, 1, 1]],
+          ["Janitor's Closet", [5, 5, 2, 3]],
+          ["Storage", [7, 5, 3, 3]],
+          ["Cooler Room", [10, 5, 2, 3]],
+          ["Kitchen", [7, 8, 6, 3], [12, 6, 1, 2]],
+          ["Dining Area", [0, 8, 7, 8]],
+          ["Counter Area", [7, 11, 6, 5]],
+          ["Foyer", [4, 16, 2, 2]]
+        ],
+        "entrance": [5, 18]
+      }
+    },
+    "grafton": {
+      "1F": {
+        "rooms": [
+          ["Utility Room", [0, 0, 4, 2]],
+          ["Kitchen", [0, 2, 4, 4]],
+          ["Dining Room", [4, 0, 4, 6], [8, 4, 2, 2]],
+          ["Library", [8, 0, 4, 4]],
+          ["Downstairs Bathroom", [10, 4, 2, 2]],
+          ["Living Room", [0, 6, 4, 5]],
+          ["Foyer", [4, 6, 3, 4]],
+          ["Work Room", [7, 6, 5, 4]]
+        ],
+        "stairs": [[6, 7, 1, 3]],
+        "entrance": [5, 10]
+      },
+      "2F": {
+        "rooms": [
+          ["Master Bathroom", [5, 0, 3, 5]],
+          ["Twin Bedroom", [8, 0, 4, 5]],
+          ["Upstairs Hallway", [3, 5, 7, 2], [3, 7, 1, 3], [7, 7, 1, 3]],
+          ["Master Bedroom", [0, 5, 3, 6]],
+          ["Child Bedroom", [8, 7, 4, 3]]
+        ],
+        "stairs": [[5, 7, 1, 2], [10, 5, 2, 2]]
+      },
+      "3F": { "rooms": [["Attic", [0, 0, 6, 5]]], "stairs": [[5, 1, 1, 3]] }
+    },
+    "willow": {
+      "1F": {
+        "rooms": [
+          ["Master Bedroom", [3, 0, 3, 5]],
+          ["Studio", [9, 0, 4, 5]],
+          ["Hallway", [6, 3, 3, 2], [6, 5, 2, 3]],
+          ["Bathroom", [8, 5, 2, 3]],
+          ["Kitchen", [5, 8, 5, 4]],
+          ["Gym", [0, 9, 5, 7]],
+          ["Living Room", [5, 12, 5, 4]]
+        ],
+        "stairs": [[3, 5, 3, 2]],
+        "entrance": [7, 16]
+      },
+      "B": {
+        "rooms": [
+          ["Basement Living Room", [0, 0, 3, 8]],
+          ["Basement Utility", [3, 0, 4, 3]],
+          ["Basement Bar", [3, 3, 4, 5]]
+        ],
+        "stairs": [[1, 2, 2, 1]]
+      }
+    },
+    "camp-woodwind": {
+      "1F": {
+        "rooms": [
+          ["Picnic Area", [0, 6, 8, 3], [3, 3, 2, 3]],
+          ["Lovers' Bench", [5, 0, 7, 3], [8, 3, 4, 2]],
+          ["Yellow Tent", [2, 0, 3, 3]],
+          ["White Tent", [0, 4, 3, 2]],
+          ["Blue Tent", [5, 3, 3, 3]],
+          ["Kids' Area", [8, 5, 4, 6]],
+          ["Red Tent", [12, 5, 3, 3]],
+          ["Bathroom", [12, 8, 3, 3]],
+          ["Campfire", [1, 9, 7, 6]],
+          ["Games Tent", [4, 13, 4, 2]],
+          ["Food Tent", [8, 11, 3, 3]]
+        ],
+        "entrance": [1, 11]
+      }
+    },
+    "point-hope": {
+      "1F": {
+        "rooms": [
+          ["Entry Hallway", [0, 1, 4, 4]],
+          ["Entry Bathroom", [0, 1, 2, 2]],
+          ["Living Room", [4, 0, 6, 6]]
+        ],
+        "stairs": [[8, 2, 1, 2]],
+        "entrance": [2, 5]
+      },
+      "2F": { "rooms": [["Kitchen", [0, 0, 6, 6]]], "stairs": [[4, 1, 1, 2]] },
+      "3F": { "rooms": [["Dining Room", [0, 0, 6, 6]]], "stairs": [[4, 3, 1, 2]] },
+      "4F": { "rooms": [["Games Room", [0, 0, 6, 6]]], "stairs": [[5, 2, 1, 2]] },
+      "5F": { "rooms": [["Bathroom", [0, 0, 6, 4]], ["Bathroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1]] },
+      "6F": { "rooms": [["Master Bedroom Hallway", [0, 0, 6, 2]], ["Master Bedroom", [0, 2, 6, 4]]], "stairs": [[4, 0, 2, 1]] },
+      "7F": { "rooms": [["Child Bedroom", [0, 0, 6, 4]], ["Child Bedroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1]] },
+      "8F": { "rooms": [["Maintenance Room", [0, 0, 6, 6]]], "stairs": [[4, 4, 2, 1]] },
+      "9F": { "rooms": [["Lantern Room Bottom", [0, 0, 6, 6]]], "stairs": [[2, 4, 2, 1]] },
+      "10F": { "rooms": [["Balcony", [0, 0, 6, 6]], ["Lantern Room Top", [1, 1, 4, 4]]] }
+    },
+    "bleasdale": {
+      "1F": {
+        "rooms": [
+          ["Garden", [0, 0, 10, 3], [0, 3, 6, 2]],
+          ["Garden Porch", [10, 0, 4, 3]],
+          ["Dining Room", [6, 3, 4, 4]],
+          ["Living Room", [10, 3, 4, 6]],
+          ["Side Path", [0, 5, 2, 7]],
+          ["Side Entrance", [2, 5, 4, 4]],
+          ["Downstairs Bathroom", [2, 7, 2, 2]],
+          ["Kitchen", [6, 7, 4, 2]],
+          ["Utility Room", [2, 9, 4, 3]],
+          ["Tea Room", [6, 9, 4, 3]],
+          ["Foyer", [10, 9, 4, 3]]
+        ],
+        "stairs": [[12, 11, 2, 1]],
+        "entrance": [11, 12]
+      },
+      "2F": {
+        "rooms": [
+          ["Study", [0, 2, 4, 4]],
+          ["Attic Hallway", [0, 6, 4, 1]],
+          ["Master Bathroom", [0, 7, 4, 2]],
+          ["Master Bedroom", [4, 0, 6, 4]],
+          ["En Suite Bathroom", [10, 0, 3, 2]],
+          ["Walk-In Wardrobe", [10, 2, 3, 2]],
+          ["Upstairs Hallway", [4, 4, 9, 2], [4, 6, 1, 3], [11, 6, 2, 3]],
+          ["Trophy Room", [5, 6, 3, 3]]
+        ],
+        "stairs": [[11, 7, 2, 2], [0, 6, 2, 1]]
+      },
+      "3F": {
+        "rooms": [
+          ["Attic Space", [0, 0, 7, 5]],
+          ["Attic Bedroom", [7, 0, 3, 7]]
+        ],
+        "stairs": [[0, 3, 1, 2]]
+      }
+    },
+    "prison": {
+      "1F": {
+        "rooms": [
+          ["A Block Bottom Left", [0, 2, 2, 9]],
+          ["A Block Hallway", [2, 0, 3, 13]],
+          ["A Block Bottom Right", [5, 2, 2, 9]],
+          ["Cafeteria", [9, 5, 6, 6]],
+          ["B Block Bottom Left", [17, 2, 2, 9]],
+          ["B Block Hallway", [19, 0, 3, 13]],
+          ["B Block Bottom Right", [22, 2, 2, 9]],
+          ["Main Hallway", [2, 13, 20, 3], [9, 11, 1, 2]],
+          ["Central Control", [10, 11, 3, 2]],
+          ["Library", [13, 11, 4, 2]],
+          ["Bathroom A", [3, 16, 6, 2]],
+          ["Bathroom B", [22, 12, 3, 4]],
+          ["Visitation Security", [9, 16, 4, 2]],
+          ["Prisoner Visitation", [9, 18, 2, 3]],
+          ["Public Visitation", [11, 18, 2, 3]],
+          ["Inspection", [9, 21, 4, 3]],
+          ["Entrance", [13, 16, 3, 8]],
+          ["Admin Hallway", [16, 16, 4, 8], [20, 21, 3, 3]],
+          ["Reception", [16, 18, 2, 2]]
+        ],
+        "stairs": [[7, 18, 2, 3], [21, 21, 2, 3], [3, 1, 1, 2], [20, 1, 1, 2]],
+        "entrance": [14, 24]
+      },
+      "2F": {
+        "rooms": [
+          ["A Block Top Left", [0, 0, 3, 10]],
+          ["A Block Top Right", [4, 0, 3, 10]],
+          ["B Block Top Left", [18, 0, 3, 10]],
+          ["B Block Top Right", [22, 0, 3, 10]],
+          ["Cafeteria Security", [12, 7, 4, 3]],
+          ["Warden's Office", [7, 11, 3, 3]],
+          ["Infirmary Hallway", [10, 10, 2, 5], [12, 10, 4, 1]],
+          ["Infirmary", [12, 11, 4, 4], [16, 10, 3, 5]],
+          ["Office Hallway", [10, 15, 6, 2], [14, 17, 2, 6], [16, 20, 3, 3]],
+          ["Main Office", [16, 15, 3, 5]],
+          ["Office Toilet", [12, 17, 2, 3]],
+          ["Chief Security Office", [12, 20, 2, 3]]
+        ],
+        "stairs": [[10, 17, 2, 3], [19, 20, 2, 3], [3, 0, 1, 2], [21, 0, 1, 2]]
+      }
+    },
+    "maple-lodge": {
+      "1F": {
+        "rooms": [
+          ["Campsite B", [2, 0, 13, 8]],
+          ["Red Tent", [6, 0, 2, 2]],
+          ["Campfire B", [8, 0, 2, 3]],
+          ["Blue Tent", [10, 0, 2, 2]],
+          ["Yellow Tent", [13, 2, 2, 2]],
+          ["Black Tent", [4, 2, 2, 2]],
+          ["White Tent", [7, 5, 2, 2]],
+          ["Grey Tent", [11, 5, 2, 2]],
+          ["Female Toilets", [-1, 5, 2, 3]],
+          ["Cleaning Closet", [1, 5, 2, 3]],
+          ["Male Toilets", [3, 5, 2, 3]],
+          ["North East Path", [15, 4, 2, 4]],
+          ["Picnic Area", [15, 0, 6, 4]],
+          ["Pier", [21, 0, 4, 6]],
+          ["Campsite A", [2, 8, 6, 7]],
+          ["Games Tent", [2, 8, 3, 2]],
+          ["Green Tent", [6, 8, 2, 2]],
+          ["Campfire A", [3, 11, 2, 2]],
+          ["Food Tent", [6, 11, 2, 2]],
+          ["Reception Building", [8, 8, 4, 3]],
+          ["Entrance", [8, 11, 4, 4]],
+          ["Staff Storage Area", [12, 8, 5, 7]],
+          ["Storage Tent 2", [12, 8, 2, 3]],
+          ["Storage Tent 1", [15, 12, 2, 3]]
+        ],
+        "entrance": [10, 15]
+      },
+      "2F": {
+        "rooms": [
+          ["Cabin Living Room", [0, 0, 4, 5]],
+          ["Cabin Kitchen", [4, 0, 3, 5]]
+        ],
+        "stairs": [[5, 4, 2, 1]],
+        "entrance": [5, 0]
+      },
+      "3F": {
+        "rooms": [
+          ["Cabin Bedroom", [0, 0, 7, 6]],
+          ["Cabin Bathroom", [0, 3, 3, 3]]
+        ],
+        "stairs": [[6, 2, 1, 3]]
+      }
+    },
+    "brownstone": {
+      "1F": {
+        "rooms": [
+          ["First Floor Left Corridor", [2, 0, 1, 13], [3, 2, 5, 1]],
+          ["First Floor Right Corridor", [18, 0, 1, 13], [13, 2, 5, 1]],
+          ["First Floor Main Corridor", [3, 10, 15, 1], [3, 9, 2, 1], [16, 9, 2, 1]],
+          ["Class Room 17", [0, 0, 2, 2]],
+          ["Class Room 16", [0, 2, 2, 2]],
+          ["Class Room 15", [0, 4, 2, 2]],
+          ["Class Room 14", [0, 6, 2, 2]],
+          ["Class Room 13", [0, 8, 2, 3]],
+          ["Class Room 12", [0, 11, 2, 2]],
+          ["Science Class Room 2", [3, 0, 5, 2]],
+          ["Class Room 19", [3, 3, 2, 2]],
+          ["Downstairs Male Teacher's Bathroom", [3, 5, 2, 2]],
+          ["Downstairs Boy's Bathroom", [3, 7, 2, 2]],
+          ["Girl's Locker Room", [5, 3, 3, 3]],
+          ["Boy's Locker Room", [5, 6, 3, 4]],
+          ["Basketball Court", [8, 0, 5, 10]],
+          ["Cafeteria", [13, 3, 3, 7]],
+          ["Science Class Room", [13, 0, 5, 2]],
+          ["Class Room 18", [16, 3, 2, 2]],
+          ["Downstairs Female Teacher's Bathroom", [16, 5, 2, 2]],
+          ["Downstairs Girl's Bathroom", [16, 7, 2, 2]],
+          ["Class Room 3", [3, 11, 2, 2]],
+          ["Class Room 2", [5, 11, 2, 2]],
+          ["Class Room 1", [7, 11, 2, 2]],
+          ["Lobby", [9, 11, 3, 4]],
+          ["Library", [12, 11, 2, 2]],
+          ["Class Room 4", [14, 11, 2, 2]],
+          ["Class Room 5", [16, 11, 2, 2]],
+          ["Class Room 11", [19, 0, 2, 2]],
+          ["Class Room 10", [19, 2, 2, 2]],
+          ["Class Room 9", [19, 4, 2, 2]],
+          ["Class Room 8", [19, 6, 2, 2]],
+          ["Class Room 7", [19, 8, 2, 3]],
+          ["Class Room 6", [19, 11, 2, 2]]
+        ],
+        "stairs": [[3, 9, 2, 1], [16, 9, 2, 1]],
+        "entrance": [10, 15]
+      },
+      "2F": {
+        "rooms": [
+          ["Second Floor Left Corridor", [2, 0, 1, 13], [3, 2, 2, 1], [3, 9, 2, 1]],
+          ["Second Floor Right Corridor", [18, 0, 1, 13], [16, 2, 2, 1], [16, 9, 2, 1]],
+          ["Second Floor Main Corridor", [3, 10, 15, 1], [5, 2, 3, 8], [13, 2, 3, 8]],
+          ["Class Room 37", [0, 0, 2, 2]],
+          ["Class Room 36", [0, 2, 2, 2]],
+          ["Class Room 35", [0, 4, 2, 2]],
+          ["Class Room 34", [0, 6, 2, 2]],
+          ["Class Room 33", [0, 8, 2, 3]],
+          ["Class Room 32", [0, 11, 2, 2]],
+          ["Science Class Room 4", [3, 0, 5, 2]],
+          ["Storage Room 1", [3, 3, 2, 2]],
+          ["Upstairs Male Teacher's Bathroom", [3, 5, 2, 2]],
+          ["Upstairs Boy's Bathroom", [3, 7, 2, 2]],
+          ["Science Class Room 3", [13, 0, 5, 2]],
+          ["Storage Room 2", [16, 3, 2, 2]],
+          ["Upstairs Female Teacher's Bathroom", [16, 5, 2, 2]],
+          ["Upstairs Girl's Bathroom", [16, 7, 2, 2]],
+          ["Class Room 22", [3, 11, 2, 2]],
+          ["Class Room 21", [5, 11, 2, 2]],
+          ["Class Room 20", [7, 11, 2, 2]],
+          ["Lecture Hall", [9, 11, 3, 4]],
+          ["Class Room 23", [12, 11, 2, 2]],
+          ["Class Room 24", [14, 11, 2, 2]],
+          ["Class Room 25", [16, 11, 2, 2]],
+          ["Class Room 31", [19, 0, 2, 2]],
+          ["Class Room 30", [19, 2, 2, 2]],
+          ["Class Room 29", [19, 4, 2, 2]],
+          ["Class Room 28", [19, 6, 2, 2]],
+          ["Class Room 27", [19, 8, 2, 3]],
+          ["Class Room 26", [19, 11, 2, 2]]
+        ],
+        "stairs": [[3, 9, 2, 1], [16, 9, 2, 1]]
+      }
+    },
+    "sunny-meadows": {
+      "1F": {
+        "rooms": [
+          ["Courtyard Corridor", [18, 5, 11, 1], [18, 6, 1, 10], [28, 6, 1, 10], [18, 14, 11, 2], [19, 1, 1, 4]],
+          ["Male Wing", [3, 14, 15, 2]],
+          ["Female Wing", [29, 14, 15, 2]],
+          ["Male Dorm Room", [0, 11, 3, 3]],
+          ["Male Day Room", [0, 14, 3, 3]],
+          ["Male Bathroom", [4, 12, 2, 2]],
+          ["Male Room 5", [6, 12, 2, 2]],
+          ["Male Room 4", [8, 12, 2, 2]],
+          ["Male Room 3", [10, 12, 2, 2]],
+          ["Male Room 2", [12, 12, 2, 2]],
+          ["Male Room 1", [14, 12, 2, 2]],
+          ["Dairy Store", [16, 1, 3, 2]],
+          ["Food Store", [16, 3, 3, 2]],
+          ["Scullery", [20, 0, 2, 2]],
+          ["Servant Dining Room", [20, 2, 2, 3]],
+          ["Kitchen", [22, 0, 3, 5]],
+          ["Boiler House", [25, 0, 2, 2]],
+          ["Bake House", [25, 2, 2, 3]],
+          ["Wash House", [27, 1, 2, 4]],
+          ["Laundry Room", [29, 1, 3, 4]],
+          ["West Foul Linen", [16, 6, 2, 2]],
+          ["Class Room", [16, 8, 2, 3]],
+          ["West Visitors' Room", [16, 11, 2, 2]],
+          ["Courtyard", [19, 6, 9, 5]],
+          ["Infirmary", [19, 12, 2, 2]],
+          ["Chapel", [21, 11, 7, 3]],
+          ["East Foul Linen", [29, 5, 2, 2]],
+          ["Servants' Room 2", [29, 7, 2, 2]],
+          ["East Visitors' Room", [29, 10, 2, 2]],
+          ["Utility Room", [29, 12, 2, 2]],
+          ["Entrance Corridor", [21, 14, 5, 2]],
+          ["Connecting Corridor", [23, 16, 1, 2]],
+          ["Right Entrance Stairwell", [24, 16, 2, 2]],
+          ["Manager's Office", [18, 18, 4, 3]],
+          ["Foyer", [22, 18, 3, 6]],
+          ["Waiting Room", [25, 18, 4, 3]],
+          ["Female Room 1", [31, 12, 2, 2]],
+          ["Female Room 2", [33, 12, 2, 2]],
+          ["Female Room 3", [35, 12, 2, 2]],
+          ["Female Room 4", [37, 12, 2, 2]],
+          ["Female Room 5", [39, 12, 2, 2]],
+          ["Female Bathroom", [41, 12, 2, 2]],
+          ["Female Dorm Room", [44, 11, 3, 3]],
+          ["Female Day Room", [44, 14, 3, 3]]
+        ],
+        "stairs": [[3, 12, 1, 2], [43, 12, 1, 2], [21, 16, 2, 2]],
+        "entrance": [23, 24]
+      },
+      "B": {
+        "rooms": [
+          ["Morgue", [0, 0, 3, 5]],
+          ["Hospital Wing", [3, 3, 16, 2]],
+          ["Operating Room", [5, 1, 2, 2]],
+          ["Hospital Room 5", [7, 1, 2, 2]],
+          ["Hospital Room 4", [9, 1, 2, 2]],
+          ["Hospital Room 3", [11, 1, 2, 2]],
+          ["Hospital Room 2", [13, 1, 2, 2]],
+          ["Hospital Room 1", [15, 1, 2, 2]],
+          ["Basement Storage", [17, 1, 2, 2]],
+          ["Basement West Corridor", [19, 1, 1, 4], [20, 3, 2, 2]],
+          ["Padded Room 1", [20, 1, 2, 2]],
+          ["Matron Office", [22, 0, 4, 3]],
+          ["Basement Corridor", [22, 3, 7, 2], [25, 5, 2, 3]],
+          ["Basement East Corridor", [29, 3, 4, 2]],
+          ["Padded Room 2", [29, 1, 2, 2]],
+          ["Restricted Area", [33, 3, 13, 2]],
+          ["Restricted Room 1", [33, 1, 2, 2]],
+          ["Restricted Room 2", [35, 1, 2, 2]],
+          ["Restricted Room 3", [37, 1, 2, 2]],
+          ["Restricted Room 4", [39, 1, 2, 2]],
+          ["Restricted Room 5", [41, 1, 2, 2]],
+          ["Examination Room", [43, 0, 3, 3]]
+        ],
+        "stairs": [[3, 1, 2, 2], [23, 5, 2, 2], [46, 1, 1, 2]]
+      }
+    }
+  }
+}

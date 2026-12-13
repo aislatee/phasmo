@@ -9,7 +9,7 @@ import {
   BEHAVIOR_FILTERS,
 } from './filter.js';
 import { loadState, saveState, resetInvestigation, TABS } from './state.js';
-import { bindRoomView, handleRoomAction, renderRooms } from './room-view.js';
+import { bindRoomView, collapseRoom, handleRoomAction, renderRooms } from './room-view.js';
 import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTIONS } from './scenario-view.js';
 import { $, esc } from './dom.js';
 import { createWakeLock } from './wakelock.js';
@@ -74,7 +74,7 @@ async function loadJson(path) {
 
 async function init() {
   try {
-    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, scenarioFile] = await Promise.all([
+    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, scenarioFile, plansFile] = await Promise.all([
       loadJson('data/ghosts.json'),
       loadJson('data/evidence.json'),
       loadJson('data/difficulty.json'),
@@ -82,6 +82,7 @@ async function init() {
       loadJson('data/room-weights.json'),
       loadJson('data/timers.json'),
       loadJson('data/scenario.json'),
+      loadJson('data/plans.json'),
     ]);
     data = {
       ghosts: ghostsFile.ghosts,
@@ -93,6 +94,7 @@ async function init() {
       weightDefs: weightsFile.weights,
       timers: timersFile.timers,
       phases: scenarioFile.phases,
+      plans: plansFile.plans,
     };
   } catch (err) {
     $('loading').hidden = true;
@@ -196,6 +198,7 @@ function startNewInvestigation() {
   const snapshot = structuredClone(state);
   const wasExpanded = new Set(expanded);
   expanded.clear();
+  collapseRoom();
   update(() => (state = resetInvestigation(state, data.evidence.map((e) => e.id))));
   showToast('Нове розслідування: відмітки, таймери й нотатки скинуто.', {
     actionLabel: 'Повернути',
@@ -567,7 +570,7 @@ function renderFooter() {
   $('footer').innerHTML = `
     <p>Дані: <a href="https://phasmophobia.fandom.com/wiki/Ghost" target="_blank" rel="noopener">Phasmophobia Wiki</a>
     (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-SA</a>), перекладено й скорочено, зібрано ${esc(meta.collected)}.
-    Назви кімнат — зі схем вікі, автор схем @fantismal. ⚠ позначає дані, які треба звірити.</p>
+    Назви кімнат — зі схем вікі, автор схем @fantismal; плани в помічнику спрощені й намальовані окремо. ⚠ позначає дані, які треба звірити.</p>
     <p>Неофіційний помічник від гравця, не пов'язаний з розробниками гри. З грою не взаємодіє: усі відмітки ставиш ти.</p>`;
 }
 
