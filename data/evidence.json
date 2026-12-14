@@ -30,7 +30,7 @@
     },
     {
       "id": "uv",
-      "color": "#c3a6ff",
+      "color": "#c9afff",
       "name": { "en": "Ultraviolet", "uk": "Ультрафіолет" },
       "short": { "en": "UV", "uk": "УФ" },
       "tool": "Ультрафіолетове світло",
@@ -48,7 +48,7 @@
     },
     {
       "id": "orbs",
-      "color": "#eff1e1",
+      "color": "#f3eee2",
       "name": { "en": "Ghost Orb", "uk": "Примарний вогник" },
       "short": { "en": "Orbs", "uk": "Вогник" },
       "tool": "Відеокамера",

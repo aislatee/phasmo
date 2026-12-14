@@ -1,6 +1,8 @@
 /*
   Задум: будинок, у якому вимкнули світло. Що з'ясовано — те світиться.
 
+  Основа — сутінковий фіолетовий: жовте світло на ньому найпомітніше.
+
   --lamp  лампове світло: підтверджене (знайдений доказ, побачена поведінка, сигнали в кімнаті)
   --cold  холод: сам привид (остання відповідь, «Привид тут», мінусова температура)
   --brick цегла: полювання, помилка, викреслене
@@ -24,13 +26,14 @@
   font-display: swap;
 }
 :root {
-  --ground: #17302b;
-  --sunk: #10231f;
-  --raise: #21403a;
-  --raise-2: #325a50;
-  --line: #3c5f55;
-  --ivory: #eff1e1;
-  --muted: #a9c0b4;
+  --ground: #241d36;
+  --sunk: #171125;
+  --raise: #342a4d;
+  --raise-2: #4d4070;
+  --line: #5b4e7d;
+  --room: #40355f;
+  --ivory: #f3eee2;
+  --muted: #bdb2d1;
   --lamp: #ffcc66;
   --cold: #bfe6f2;
   --brick: #e2593f;
@@ -494,7 +497,7 @@ main { max-width: var(--content); margin: 0 auto; padding: 0 var(--gutter); }
 .mini-freezing, .mini-pin { background: var(--cold); color: var(--ink); font-family: var(--serif); font-weight: 600; }
 .mini-emf { color: var(--lamp); }
 
-.room-check { flex: none; width: 42px; border: 0; background: rgb(16 35 31 / 0.28); color: var(--muted); font-size: 1.05rem; font-family: var(--serif); font-weight: 600; }
+.room-check { flex: none; width: 42px; border: 0; background: rgb(23 17 37 / 0.3); color: var(--muted); font-size: 1.05rem; font-family: var(--serif); font-weight: 600; }
 .room-check[aria-pressed="true"] { background: var(--sunk); color: var(--ivory); }
 
 .room-hot { background: var(--lamp); color: var(--ink); }
@@ -555,7 +558,7 @@ main { max-width: var(--content); margin: 0 auto; padding: 0 var(--gutter); }
 /* Темні кімнати; чим більше сигналів, тим яскравіше світло */
 .pr { cursor: pointer; outline: none; }
 .pr path {
-  fill: color-mix(in srgb, var(--lamp) calc(var(--heat, 0%) * 0.45), #2b4f47);
+  fill: color-mix(in srgb, var(--lamp) calc(var(--heat, 0%) * 0.45), var(--room));
   fill-rule: evenodd;
   stroke: var(--ground);
   stroke-width: 0.16;
@@ -572,8 +575,8 @@ main { max-width: var(--content); margin: 0 auto; padding: 0 var(--gutter); }
 .plan .pr-closed text { fill: var(--muted); opacity: 0.7; text-decoration: line-through; }
 .pr-open path, .pr-open:hover path { stroke: var(--ivory); stroke-width: 0.26; }
 .pr-corridor { cursor: default; }
-.pr-corridor path, .pr-corridor:hover path { fill: #353b3b; stroke: var(--ground); }
-.plan .pr-corridor text { fill: #b4bab6; font-family: var(--sans); font-weight: 400; }
+.pr-corridor path, .pr-corridor:hover path { fill: #3b3a3d; stroke: var(--ground); }
+.plan .pr-corridor text { fill: #bab8bd; font-family: var(--sans); font-weight: 400; }
 .plan .pr-closed .pr-marks { opacity: 1; text-decoration: none; }
 .plan .pr-stairs { fill: none; stroke: var(--muted); stroke-opacity: 0.55; stroke-width: 0.07; pointer-events: none; }
 .plan .pr-door { fill: var(--ivory); font-family: var(--serif); font-weight: 600; }
@@ -686,7 +689,7 @@ body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: 120px; bottom: auto;
   border-radius: var(--r);
   background: var(--ivory);
   color: var(--ink);
-  box-shadow: 0 6px 28px rgb(8 20 17 / 0.6);
+  box-shadow: 0 6px 28px rgb(10 6 20 / 0.65);
   transform: translate(-50%, 20px);
   opacity: 0;
   transition: transform 0.2s ease-out, opacity 0.2s;
@@ -720,7 +723,7 @@ body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: 120px; bottom: auto;
 
 .ho-ring { position: relative; width: min(72vw, 300px); aspect-ratio: 1; }
 .ho-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.ho-track { fill: none; stroke: rgb(239 241 225 / 0.16); stroke-width: 8; }
+.ho-track { fill: none; stroke: rgb(243 238 226 / 0.16); stroke-width: 8; }
 .ho-progress { fill: none; stroke: var(--phase); stroke-width: 8; transition: stroke-dashoffset 0.25s linear, stroke 0.3s; }
 .ho-time {
   position: absolute;
@@ -735,9 +738,9 @@ body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: 120px; bottom: auto;
 
 .ho-actions { width: 100%; display: grid; gap: 8px; }
 .ho-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ho-actions .btn { min-height: 50px; background: rgb(239 241 225 / 0.13); font-family: var(--serif); font-weight: 600; }
+.ho-actions .btn { min-height: 50px; background: rgb(243 238 226 / 0.13); font-family: var(--serif); font-weight: 600; }
 .ho-actions .ho-end { min-height: 64px; background: var(--ivory); color: var(--ink); font-size: 1.15rem; }
-.ho-hint { margin: 4px 0 0; color: #d3d8c6; font-size: 0.94rem; }
+.ho-hint { margin: 4px 0 0; color: #dfd3c8; font-size: 0.94rem; }
 
 .ho-flash { animation: ho-flash 1s ease-out; }
 @keyframes ho-flash {
