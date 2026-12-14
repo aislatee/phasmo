@@ -462,7 +462,7 @@ function renderGhostList(remaining, n, lang) {
 
 /**
  * Таблиця «привиди × докази»: рядок на привида, стовпчик на доказ.
- * ● — доказ є в привида (колір доказу; зелений — знайдено), ★ — гарантований, ◌ — фальшивий (Мімік).
+ * ● — доказ є в привида (колір доказу; жовтий — знайдено), ★ — гарантований, ◌ — фальшивий (Мімік).
  */
 function ghostTable(remaining, n, lang) {
   if (!remaining.length) return '';
@@ -502,7 +502,7 @@ function ghostTable(remaining, n, lang) {
       <thead><tr><th scope="col"><span class="sr-only">Привид</span></th>${head}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="hint">● є такий доказ (зелений — уже знайдено) · ★ гарантований · ◌ фальшивий. Натисни на ім'я — відкриється картка.</p>`;
+    <p class="hint">● є такий доказ (жовтий — уже знайдено) · ★ гарантований · ◌ фальшивий. Натисни на ім'я — відкриється картка.</p>`;
 }
 
 function ghostItem(ghost, reason, n, lang) {

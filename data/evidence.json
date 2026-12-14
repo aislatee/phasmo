@@ -12,7 +12,7 @@
   "evidence": [
     {
       "id": "emf",
-      "color": "#facc15",
+      "color": "#ff8f78",
       "name": { "en": "EMF Level 5", "uk": "ЕМП (рівень 5)" },
       "short": { "en": "EMF 5", "uk": "ЕМП 5" },
       "tool": "Детектор ЕМП",
@@ -21,7 +21,7 @@
     },
     {
       "id": "dots",
-      "color": "#2dd4bf",
+      "color": "#7fe096",
       "name": { "en": "D.O.T.S Projector", "uk": "Проєктор D.O.T.S" },
       "short": { "en": "D.O.T.S", "uk": "D.O.T.S" },
       "tool": "Проєктор D.O.T.S",
@@ -30,7 +30,7 @@
     },
     {
       "id": "uv",
-      "color": "#a78bfa",
+      "color": "#c3a6ff",
       "name": { "en": "Ultraviolet", "uk": "Ультрафіолет" },
       "short": { "en": "UV", "uk": "УФ" },
       "tool": "Ультрафіолетове світло",
@@ -39,7 +39,7 @@
     },
     {
       "id": "freezing",
-      "color": "#60a5fa",
+      "color": "#86c8f7",
       "name": { "en": "Freezing Temperatures", "uk": "Мінусова температура" },
       "short": { "en": "Freezing", "uk": "Мінус" },
       "tool": "Термометр",
@@ -48,7 +48,7 @@
     },
     {
       "id": "orbs",
-      "color": "#e2e8f0",
+      "color": "#eff1e1",
       "name": { "en": "Ghost Orb", "uk": "Примарний вогник" },
       "short": { "en": "Orbs", "uk": "Вогник" },
       "tool": "Відеокамера",
@@ -57,7 +57,7 @@
     },
     {
       "id": "writing",
-      "color": "#f472b6",
+      "color": "#f5a3cb",
       "name": { "en": "Ghost Writing", "uk": "Примарні записи" },
       "short": { "en": "Writing", "uk": "Записи" },
       "tool": "Книга примарних записів",
@@ -66,7 +66,7 @@
     },
     {
       "id": "spiritBox",
-      "color": "#fb923c",
+      "color": "#d9b184",
       "name": { "en": "Spirit Box", "uk": "Радіоприймач" },
       "short": { "en": "Spirit Box", "uk": "Радіо" },
       "tool": "Радіоприймач",
