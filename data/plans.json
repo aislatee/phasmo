@@ -200,7 +200,7 @@
       "7F": { "rooms": [["Child Bedroom", [0, 0, 6, 4]], ["Child Bedroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1]] },
       "8F": { "rooms": [["Maintenance Room", [0, 0, 6, 6]]], "stairs": [[4, 4, 2, 1]] },
       "9F": { "rooms": [["Lantern Room Bottom", [0, 0, 6, 6]]], "stairs": [[2, 4, 2, 1]] },
-      "10F": { "rooms": [["Balcony", [0, 0, 6, 6]], ["Lantern Room Top", [1, 1, 4, 4]]] }
+      "10F": { "rooms": [["Balcony", [0, 0, 6, 6]], ["Lantern Room Top", [1, 1, 4, 4]]], "stairs": [[3, 4, 2, 1]] }
     },
     "bleasdale": {
       "1F": {
