@@ -35,16 +35,18 @@ export function rememberPlanScroll() {
 /** ctx: { state, data, update(mutator), updateFromInput(mutator), render() } */
 export function bindRoomView(ctx) {
   $('map-select').addEventListener('change', (e) => onMapChange(ctx, e.target));
-  $('weights').addEventListener('change', (e) => {
+  const onWeight = (e) => {
     const input = e.target.closest('input[data-weight]');
     if (!input) return;
     const key = input.dataset.weight;
     const value = input.value.trim() === '' ? NaN : Number(input.value);
-    ctx.updateFromInput(() => {
-      if (Number.isFinite(value) && value !== ctx.data.weightDefs[key].value) ctx.state.roomWeights[key] = value;
-      else delete ctx.state.roomWeights[key];
-    });
-  });
+    if (Number.isFinite(value) && value !== ctx.data.weightDefs[key].value) ctx.state.roomWeights[key] = value;
+    else delete ctx.state.roomWeights[key];
+    // Поки гравець вводить, лише зберігаємо, а перемальовуємо, коли він закінчив.
+    if (e.type === 'input') ctx.save();
+    else ctx.updateFromInput(() => {});
+  };
+  for (const type of ['input', 'change']) $('weights').addEventListener(type, onWeight);
   $('weights-reset').addEventListener('click', () => ctx.update(() => (ctx.state.roomWeights = {})));
   fillMapSelect(ctx.data.maps);
 

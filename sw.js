@@ -5,12 +5,13 @@
 //
 // Файли різних версій не змішуються. У кеші лише одна версія. Файл іншої версії (її видно з ?v=
 // в адресі; для даних ?v= додає js/app.js) береться тільки з мережі. Сторінка, яка відкрилась
-// із кешу, бере звідти й усе інше.
+// із кешу, бере звідти й усе інше. Дані (data/) можна змінити й без нової версії, тому сторінка
+// отримує їх одним набором: або всі з мережі, або всі з кешу.
 //
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v29';
+const CACHE_VERSION = 'phasmo-v34';
 const NETWORK_TIMEOUT_MS = 3000;
 const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 
@@ -75,6 +76,9 @@ const pagesFromCache = new Set();
 // Сторінки, яким мережа вже раз не відповіла вчасно: решту файлів своєї версії вони беруть одразу з кешу.
 const pagesWithoutNetwork = new Set();
 
+const DATA_FILES = PRECACHE.filter((path) => path.startsWith('data/')).map((path) => new URL(path, self.location).href);
+const dataSets = new Map(); // сторінка → її набір даних
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
@@ -114,6 +118,10 @@ async function loadFile({ request, clientId }) {
   // Файл іншої версії, ніж кеш: лише з мережі, скільки б це не тривало.
   const version = new URL(request.url).searchParams.get('v');
   if (version !== null && version !== VERSION) return revalidate(request);
+  if (clientId && DATA_FILES.includes(key)) {
+    if (!dataSets.has(clientId)) dataSets.set(clientId, loadDataSet(cache, clientId));
+    return (await dataSets.get(clientId)).get(key)?.clone() ?? notCached();
+  }
   if (pagesWithoutNetwork.has(clientId)) {
     const cached = await cache.match(key);
     if (cached) return cached;
@@ -126,6 +134,28 @@ async function loadFile({ request, clientId }) {
     pagesWithoutNetwork.add(clientId);
     return (await cache.match(key)) ?? notCached();
   }
+}
+
+/** Усі файли даних: свіжі, якщо кожен прийшов вчасно, цілим і без помилки, інакше всі з кешу. Повертає Map «адреса → відповідь». */
+async function loadDataSet(cache, clientId) {
+  const collect = async (load) => new Map(await Promise.all(DATA_FILES.map(async (url) => [url, await load(url)])));
+  const fromCache = () => collect((url) => cache.match(url));
+  if (pagesWithoutNetwork.has(clientId)) return fromCache();
+  try {
+    const fresh = await withTimeout(collect(downloadWhole), NETWORK_TIMEOUT_MS);
+    await Promise.all([...fresh].map(([url, response]) => cache.put(url, response.clone())));
+    return fresh;
+  } catch {
+    pagesWithoutNetwork.add(clientId);
+    return fromCache();
+  }
+}
+
+/** fetch віддає відповідь ще до того, як прийшов увесь файл, тому дочитуємо його до кінця. */
+async function downloadWhole(url) {
+  const response = await revalidate(`${url}?v=${VERSION}`);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return new Response(await response.blob()); // blob зберігає Content-Type
 }
 
 // cache: 'no-cache' — питати сервер, чи файл змінився (дешеве 304, якщо ні).

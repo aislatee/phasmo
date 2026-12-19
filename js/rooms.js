@@ -45,7 +45,8 @@ export function hasSignals(marks) {
 /**
  * Розгортає карту з maps.json у поверхи з кімнатами.
  * Restricted-варіант бере кімнати основної карти (parent), фільтрує onlyRooms / excludeRooms
- * і може мати власний notGhostRooms.
+ * і може мати власний notGhostRooms. Застереження основної карти переймає, якщо в ньому не названо кімнат
+ * (verificationRooms) або хоч одна з них є у варіанті.
  */
 export function resolveMap(maps, mapId) {
   const map = maps.find((m) => m.id === mapId);
@@ -70,13 +71,16 @@ export function resolveMap(maps, mapId) {
     }))
     .filter((floor) => floor.rooms.length > 0);
 
+  const hasRoom = (name) => floors.some((floor) => floor.rooms.some((room) => room.name === name));
+  const caveat = [map, base].find((m) => m.needsVerification && (m === map || !m.verificationRooms || m.verificationRooms.some(hasRoom)));
+
   return {
     id: map.id,
     name: map.name,
     size: map.size,
     note: map.note ?? null,
-    needsVerification: Boolean(map.needsVerification || base.needsVerification),
-    verificationNotes: map.verificationNotes ?? base.verificationNotes ?? null,
+    needsVerification: Boolean(caveat),
+    verificationNotes: caveat?.verificationNotes ?? null,
     floors,
   };
 }

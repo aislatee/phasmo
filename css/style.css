@@ -349,6 +349,7 @@ main { max-width: var(--content); margin: 0 auto; padding: 0 var(--gutter); }
   text-decoration-color: var(--muted);
   text-underline-offset: 0.2em;
 }
+.obs-note { margin: 8px 0; padding: 8px 12px; border-radius: var(--r); background: var(--raise); font-size: 0.94rem; }
 .obs-warn { margin: 8px 0; padding: 8px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--brick) 24%, var(--ground)); font-size: 0.94rem; }
 
 /* ---------- Порада ---------- */

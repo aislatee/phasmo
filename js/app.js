@@ -4,6 +4,7 @@ import {
   nextEvidenceState,
   resolveEvidenceCount,
   filterGhosts,
+  mergeHuntSanity,
   suggestNextEvidence,
   suggestBehaviorTests,
   BEHAVIOR_FILTERS,
@@ -41,7 +42,15 @@ let prevSuggestionHtml = '';
 
 const afterPress = createAfterPress(document);
 let renderWaiting = false; // зміна з поля вводу вже в стані, але ще не на екрані
-let rejectedSanity = null; // введене в поле глузду, але непридатне: лишаємо в полі й пояснюємо (не зберігається)
+
+// Останнє введення в поле глузду, якщо діє не воно (не зберігається):
+//   rejected — непридатне, лишаємо в полі й пояснюємо;
+//   lower    — менше за глузд іншого полювання, тож діє той, а це пропонуємо як виправлення;
+//   typing   — гравець ще вводить, з поля не вийшов;
+//   before   — глузд, який діяв до непридатного або недописаного числа.
+const CLEAN_SANITY = { rejected: null, lower: null, typing: false, before: null };
+let sanityInput = CLEAN_SANITY;
+
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Перезапустити CSS-анімацію класу cls на елементі. */
@@ -133,7 +142,7 @@ async function init() {
   );
   document.addEventListener('click', onClick);
   bindToast();
-  $('observations').addEventListener('change', onObservationInput);
+  for (const type of ['input', 'change']) $('observations').addEventListener(type, onObservationInput);
   bindRoomView(ctx);
   bindScenarioView(ctx);
   $('loading').hidden = true;
@@ -221,12 +230,13 @@ function startNewInvestigation() {
   const wasExpanded = new Set(expanded);
   expanded.clear();
   collapseRoom();
-  rejectedSanity = null;
+  sanityInput = CLEAN_SANITY;
   update(() => (state = resetInvestigation(state, data.evidence.map((e) => e.id))));
   showToast('Нове розслідування: відмітки, таймери й нотатки скинуто.', {
     actionLabel: 'Повернути',
     onAction: () => {
       wasExpanded.forEach((id) => expanded.add(id));
+      sanityInput = CLEAN_SANITY;
       update(() => (state = snapshot));
     },
   });
@@ -247,8 +257,11 @@ function handleAction(action, id) {
     case 'behavior':
       return update(() => (state.behavior[id] = !state.behavior[id]));
     case 'obs-clear':
-      if (id === 'huntSanity') rejectedSanity = null;
+      if (id === 'huntSanity') sanityInput = CLEAN_SANITY;
       return update(() => (state.obs[id] = null));
+    case 'obs-use':
+      sanityInput = CLEAN_SANITY;
+      return update(() => (state.obs.huntSanity = Number(id)));
     case 'ghost-view':
       return update(() => (state.ghostView = id === 'table' ? 'table' : 'list'));
     case 'table-open':
@@ -396,19 +409,31 @@ function renderObservations(ignored) {
       }
     </div>${warn(id)}`;
 
-  const rejected = rejectedSanity !== null;
+  const { rejected, lower } = sanityInput;
+  const isRejected = rejected !== null;
+  const lowerNote = `<p class="obs-note">Полювань було кілька — враховано найвищий глузд, ${obs.huntSanity}%.
+      Якщо ${obs.huntSanity}% — помилка: <button type="button" class="obs-link" data-action="obs-use" data-id="${lower}">виправити на ${lower}%</button></p>`;
+  const note = isRejected
+    ? '<p class="obs-warn" id="obs-sanity-error">Глузд буває від 0 до 100%. Введене не враховано.</p>'
+    : lower !== null
+      ? lowerNote
+      : warn('huntSanity');
   box.innerHTML = `
     <div class="obs-row">
       <label class="obs-label" for="obs-sanity">Середній глузд, коли почалось полювання</label>
       <span class="obs-input"><input id="obs-sanity" type="number" inputmode="numeric" min="0" max="100" step="1"
-        placeholder="—" value="${esc(rejectedSanity ?? obs.huntSanity ?? '')}"${rejected ? ' aria-invalid="true" aria-describedby="obs-sanity-error"' : ''}> %</span>
-      ${rejected || obs.huntSanity !== null ? clear('huntSanity') : ''}
-    </div>${rejected ? '<p class="obs-warn" id="obs-sanity-error">Глузд буває від 0 до 100%. Введене не враховано.</p>' : warn('huntSanity')}
+        placeholder="—" value="${esc(rejected ?? obs.huntSanity ?? '')}"${isRejected ? ' aria-invalid="true" aria-describedby="obs-sanity-error"' : ''}> %</span>
+      ${isRejected || obs.huntSanity !== null ? clear('huntSanity') : ''}
+    </div>${note}
     ${timed('incenseHuntAt', 'Полювання почалось після пахощів через', 'Пахощі')}
     ${timed('cooldownHuntAt', 'Нове полювання почалось після попереднього через', 'Пауза між полюваннями')}
     <p class="hint">Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.</p>`;
 }
 
+/**
+ * input — кожна зміна в полі: лише зберегти, щоб число не зникло, якщо сторінку оновлять просто зараз.
+ * change — гравець закінчив: показати, що з цього вийшло.
+ */
 function onObservationInput(event) {
   const input = event.target;
   if (input.id !== 'obs-sanity') return;
@@ -416,9 +441,22 @@ function onObservationInput(event) {
   const v = raw === '' ? null : Math.round(Number(raw));
   const fits = v !== null && v >= 0 && v <= 100; // NaN не проходить
   const wrong = !fits && (raw !== '' || input.validity?.badInput);
+  const before = sanityInput.typing ? sanityInput.before : state.obs.huntSanity ?? sanityInput.before;
+  const huntSanity = fits ? mergeHuntSanity(data.ghosts, before, v) : null;
+  if (event.type === 'input') {
+    state.obs.huntSanity = huntSanity;
+    sanityInput = { ...CLEAN_SANITY, typing: true, before };
+    ctx.save();
+    return;
+  }
   updateFromInput(() => {
-    state.obs.huntSanity = fits ? v : null;
-    rejectedSanity = wrong ? raw : null;
+    state.obs.huntSanity = huntSanity;
+    sanityInput = {
+      ...CLEAN_SANITY,
+      rejected: wrong ? raw : null,
+      before: wrong ? before : null,
+      lower: fits && v < huntSanity ? v : null,
+    };
   });
 }
 

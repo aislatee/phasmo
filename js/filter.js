@@ -108,14 +108,18 @@ export function usableObservations(ghosts, obs) {
 
 /**
  * Полювань за розслідування буває кілька, а спостереження зберігаємо одне. Привид можливий,
- * якщо вкладається в кожне з них, тож досить найшвидшого. Значення, неможливе для звичайного
- * полювання, не перекриває придатного.
- * id — incenseHuntAt або cooldownHuntAt; previous може бути null.
+ * якщо вкладається в кожне з них, тож досить найсуворішого: найшвидшого полювання або найвищого
+ * глузду. Значення, неможливе для звичайного полювання, не перекриває придатного.
+ * previous може бути null.
  */
-export function mergeHuntTime(ghosts, id, previous, next) {
+function mergeObservation(ghosts, id, previous, next, strictest) {
   const usable = [previous, next].filter((v) => usableObservations(ghosts, { [id]: v }).obs[id] !== null);
-  return usable.length ? Math.min(...usable) : next;
+  return usable.length ? strictest(...usable) : next;
 }
+
+/** id — incenseHuntAt або cooldownHuntAt. */
+export const mergeHuntTime = (ghosts, id, previous, next) => mergeObservation(ghosts, id, previous, next, Math.min);
+export const mergeHuntSanity = (ghosts, previous, next) => mergeObservation(ghosts, 'huntSanity', previous, next, Math.max);
 
 function checkObservations(ghost, obs) {
   if (!obs) return null;

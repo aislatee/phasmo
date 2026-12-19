@@ -296,7 +296,9 @@ function updateHuntOverlay(spec, st, startedAt) {
     const keyboardInside = overlay.contains(focused) && focused.matches(':focus-visible');
     overlay.hidden = !visible;
     if (visible) overlay.focus({ preventScroll: true }); // інакше фокус лишиться під цим екраном
-    else if (keyboardInside) ($('timer-strip').querySelector('[data-action="hunt-show"]') ?? $('timer-strip').querySelector('button'))?.focus();
+    // Tab не має виводити на те, чого під екраном не видно. Смужка «Повернути» — над ним, її не чіпаємо.
+    for (const id of ['topbar', 'app', 'footer']) $(id).inert = visible;
+    if (keyboardInside && !visible) ($('timer-strip').querySelector('[data-action="hunt-show"]') ?? $('timer-strip').querySelector('button'))?.focus();
   }
   if (!visible) {
     lastHuntPhase = null;

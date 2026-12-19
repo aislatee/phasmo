@@ -11,7 +11,8 @@
       "Назви кімнат англійською, як на схемах. Українських назв кімнат поки немає.",
       "notGhostRooms — кімнати, які не можуть бути кімнатою привида (сірі на схемах). Сходові клітки не включено.",
       "Restricted-варіанти беруть кімнати основної карти (parent) і перелічують доступні в onlyRooms; склад і notGhostRooms кожного варіанта звірено зі схемами й «Layout tips» вікі. Гра обирає варіант випадково, тож гравець обирає той, що бачить.",
-      "notGhostRooms основних карт звірено з переліками «cannot be chosen as a favourite room» на сторінках вікі."
+      "notGhostRooms основних карт звірено з переліками «cannot be chosen as a favourite room» на сторінках вікі.",
+      "verificationRooms — кімнати, яких стосується verificationNotes: Restricted-варіант без них застереження не показує."
     ]
   },
   "maps": [
@@ -277,6 +278,7 @@
       ],
       "notGhostRooms": ["First Floor Main Corridor", "First Floor Left Corridor", "First Floor Right Corridor", "Second Floor Main Corridor", "Second Floor Left Corridor", "Second Floor Right Corridor"],
       "needsVerification": true,
+      "verificationRooms": ["Science Class Room"],
       "verificationNotes": "Одна наукова аудиторія 1 поверху на схемі підписана «Science Class Room», а сторінка Map у вікі називає аудиторії «Science Class Room 1–4». Як саме вона зветься в грі, не з'ясовано."
     },
     {
