@@ -21,7 +21,7 @@ export function collapseRoom() {
   expandedRoom = null;
 }
 
-/** ctx: { state, data, update(mutator), render() } */
+/** ctx: { state, data, update(mutator), updateFromInput(mutator), render() } */
 export function bindRoomView(ctx) {
   $('map-select').addEventListener('change', (e) => onMapChange(ctx, e.target));
   $('weights').addEventListener('change', (e) => {
@@ -29,7 +29,7 @@ export function bindRoomView(ctx) {
     if (!input) return;
     const key = input.dataset.weight;
     const value = input.value.trim() === '' ? NaN : Number(input.value);
-    ctx.update(() => {
+    ctx.updateFromInput(() => {
       if (Number.isFinite(value) && value !== ctx.data.weightDefs[key].value) ctx.state.roomWeights[key] = value;
       else delete ctx.state.roomWeights[key];
     });

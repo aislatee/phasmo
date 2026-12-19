@@ -11,7 +11,7 @@ import {
 import { loadState, saveState, resetInvestigation, TABS } from './state.js';
 import { bindRoomView, collapseRoom, handleRoomAction, renderRooms } from './room-view.js';
 import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTIONS } from './scenario-view.js';
-import { $, esc } from './dom.js';
+import { $, esc, createAfterPress } from './dom.js';
 import { createWakeLock } from './wakelock.js';
 import { evidenceIcon } from './icons.js';
 import { showToast, bindToast } from './toast.js';
@@ -36,6 +36,9 @@ const expanded = new Set(); // розгорнуті картки привиді�
 let prevRemainingIds = null;
 let prevCountText = '';
 let prevSuggestionHtml = '';
+
+const afterPress = createAfterPress(document);
+let renderWaiting = false; // зміна з поля вводу вже в стані, але ще не на екрані
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Перезапустити CSS-анімацію класу cls на елементі. */
@@ -54,6 +57,7 @@ const ctx = {
     return data;
   },
   update: (mutator) => update(mutator),
+  updateFromInput: (mutator) => updateFromInput(mutator),
   render: () => render(),
   save: () => saveState(localStorage, state),
   goTab: (tab) => goTab(tab),
@@ -65,9 +69,12 @@ function goTab(tab) {
   window.scrollTo(0, 0);
 }
 
+// «?v=…» з адреси цього модуля: service worker за нею бачить, якій версії сторінки потрібен файл.
+const VERSION_QUERY = new URL(import.meta.url).search;
+
 async function loadJson(path) {
   // no-cache: браузер перевіряє, чи не оновився JSON, інакше правки даних не видно.
-  const res = await fetch(path, { cache: 'no-cache' });
+  const res = await fetch(path + VERSION_QUERY, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return res.json();
 }
@@ -186,6 +193,14 @@ function update(mutator) {
   render();
 }
 
+/** Зміна з поля вводу: зберегти одразу, а перемалювати, коли кнопка під пальцем отримає свій click. */
+function updateFromInput(mutator) {
+  mutator();
+  saveState(localStorage, state);
+  renderWaiting = true;
+  afterPress(() => renderWaiting && render());
+}
+
 function onClick(event) {
   const target = event.target.closest('[data-action]');
   if (target) handleAction(target.dataset.action, target.dataset.id);
@@ -252,6 +267,7 @@ function handleAction(action, id) {
 // ---------- Малювання ----------
 
 function render() {
+  renderWaiting = false;
   const n = evidenceCount();
   const lang = state.lang;
   $('lang-toggle').textContent = lang === 'uk' ? 'УКР' : 'ENG';
@@ -382,7 +398,7 @@ function onObservationInput(event) {
   if (event.target.id !== 'obs-sanity') return;
   const raw = event.target.value.trim();
   const v = raw === '' ? null : Math.round(Number(raw));
-  update(() => (state.obs.huntSanity = v !== null && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null));
+  updateFromInput(() => (state.obs.huntSanity = v !== null && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null));
 }
 
 function renderSuggestion(remaining, n, lang) {

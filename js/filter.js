@@ -71,6 +71,7 @@ export const BEHAVIOR_FILTERS = [
   { id: 'fast', matches: (g) => g.speed.fast },
   { id: 'slow', matches: (g) => g.speed.slow },
   { id: 'noLos', matches: (g) => g.speed.noLosAcceleration },
+  { id: 'voice', matches: (g) => g.hunt.ignoresVoice },
 ];
 
 /**
@@ -103,6 +104,17 @@ export function usableObservations(ghosts, obs) {
   take('incenseHuntAt', obs.incenseHuntAt, obs.incenseHuntAt >= minOf((g) => g.hunt.incenseSeconds));
   take('cooldownHuntAt', obs.cooldownHuntAt, obs.cooldownHuntAt >= minOf((g) => g.hunt.cooldownSeconds));
   return { obs: result, ignored };
+}
+
+/**
+ * Полювань за розслідування буває кілька, а спостереження зберігаємо одне. Привид можливий,
+ * якщо вкладається в кожне з них, тож досить найшвидшого. Значення, неможливе для звичайного
+ * полювання, не перекриває придатного.
+ * id — incenseHuntAt або cooldownHuntAt; previous може бути null.
+ */
+export function mergeHuntTime(ghosts, id, previous, next) {
+  const usable = [previous, next].filter((v) => usableObservations(ghosts, { [id]: v }).obs[id] !== null);
+  return usable.length ? Math.min(...usable) : next;
 }
 
 function checkObservations(ghost, obs) {

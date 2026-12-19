@@ -2,6 +2,7 @@
 
 import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase } from './timers.js';
 import { $, esc } from './dom.js';
+import { mergeHuntTime } from './filter.js';
 import { seconds } from './i18n.js';
 
 const LINK_LABELS = { ghost: 'Привид →', room: 'Кімната →', timers: 'Таймери ↑' };
@@ -46,15 +47,16 @@ export function handleScenarioAction(ctx, action, id) {
       delete lastPassed[id];
       return ctx.update(() => delete state.timers[id]);
     case 'timer-hunt': {
-      // «Полювання почалось»: записати, через скільки секунд від старту таймера, зупинити його
-      // й одразу запустити таймер полювання.
+      // «Полювання почалось»: записати, через скільки секунд від старту таймера (з кількох полювань
+      // лишається найшвидше), зупинити його й одразу запустити таймер полювання.
       const def = ctx.data.timers.find((t) => t.id === id);
       const startedAt = state.timers[id];
       if (!def?.records || !startedAt) return false;
       delete lastPassed[id];
       lastPassed.hunt = 0;
       return ctx.update(() => {
-        state.obs[def.records] = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+        const after = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+        state.obs[def.records] = mergeHuntTime(ctx.data.ghosts, def.records, state.obs[def.records], after);
         delete state.timers[id];
         state.timers.hunt = Date.now();
       });
@@ -145,15 +147,15 @@ function stepItem(step, isDone) {
   </li>`;
 }
 
-function timerCard(spec, st, obs) {
+export function timerCard(spec, st, obs) {
   const id = esc(spec.id);
   const recorded = spec.records ? obs?.[spec.records] : null;
   const recordedLine =
     recorded !== null && recorded !== undefined
-      ? `<p class="timer-recorded">Записано: полювання через ${seconds(recorded)}.
+      ? `<p class="timer-recorded">Найшвидше полювання: через ${seconds(recorded)}.
           <button type="button" class="obs-link" data-action="go" data-id="ghost">Привид →</button></p>`
       : '';
-  if (spec.disabled) {
+  if (spec.disabled && !st.running) {
     return `<div class="timer timer-disabled"><div class="timer-head"><span class="timer-title">${esc(spec.title)}</span></div>
       <p class="hint">${esc(spec.note)}</p></div>`;
   }
@@ -192,7 +194,7 @@ function timerCard(spec, st, obs) {
         : ''
     }
     <div class="timer-actions">
-      <button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">Заново</button>
+      ${spec.disabled ? '' : `<button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">Заново</button>`}
       <button type="button" class="btn" data-action="timer-stop" data-id="${id}">Стоп</button>
     </div>
     <p class="hint">${esc(spec.note ?? spec.hint)}</p>

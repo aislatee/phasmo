@@ -2,11 +2,16 @@
 // Стратегія «спершу мережа»: свіжі файли, коли мережа є (оновлення даних видно одразу),
 // і кеш, коли мережі немає або вона не відповідає за NETWORK_TIMEOUT_MS.
 //
+// Файли різних версій не змішуються. У кеші лише одна версія. Файл іншої версії (її видно з ?v=
+// в адресі; для даних ?v= додає js/app.js) береться тільки з мережі. Сторінка, яка відкрилась
+// із кешу, бере звідти й усе інше.
+//
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v12';
+const CACHE_VERSION = 'phasmo-v17';
 const NETWORK_TIMEOUT_MS = 3000;
+const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 
 const PRECACHE = [
   './',
@@ -62,40 +67,76 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Сторінки, які відкрились із кешу. Решту файлів вони теж беруть звідти, навіть якщо мережа ожила:
+// на сайті вже може бути нова версія.
+const pagesFromCache = new Set();
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(networkFirst(request));
+  event.respondWith(request.mode === 'navigate' ? openPage(event) : loadFile(event));
 });
+
+async function openPage(event) {
+  const cache = await caches.open(CACHE_VERSION);
+  const key = cacheKey(event.request);
+  try {
+    // Запит навігації не можна скопіювати з новими параметрами — беремо лише адресу.
+    const network = fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' });
+    const response = await withTimeout(network, NETWORK_TIMEOUT_MS);
+    if (response.ok) event.waitUntil(keepPage(cache, key, response.clone()));
+    return response;
+  } catch {
+    const page = (await cache.match(key)) ?? (await cache.match('index.html'));
+    if (!page) return notCached();
+    if (event.resultingClientId) pagesFromCache.add(event.resultingClientId);
+    return page;
+  }
+}
+
+/** Сторінку нової версії в старий кеш не класти: її файлів там немає. Новий кеш збере новий service worker. */
+async function keepPage(cache, key, response) {
+  const html = await response.clone().text();
+  if (html.match(/js\/app\.js\?v=(\d+)/)?.[1] === VERSION) await cache.put(key, response);
+}
+
+async function loadFile({ request, clientId }) {
+  const cache = await caches.open(CACHE_VERSION);
+  const key = cacheKey(request);
+  if (pagesFromCache.has(clientId)) {
+    const cached = await cache.match(key);
+    if (cached) return cached;
+  }
+  // Файл іншої версії, ніж кеш: лише з мережі, скільки б це не тривало.
+  const version = new URL(request.url).searchParams.get('v');
+  if (version !== null && version !== VERSION) return revalidate(request);
+  try {
+    const response = await withTimeout(revalidate(request), NETWORK_TIMEOUT_MS);
+    if (response.ok) cache.put(key, response.clone());
+    return response;
+  } catch {
+    return (await cache.match(key)) ?? notCached();
+  }
+}
 
 // cache: 'no-cache' — питати сервер, чи файл змінився (дешеве 304, якщо ні).
 // Без цього браузер може віддати застарілий JS зі свого HTTP-кешу, а свіжі JSON — з мережі.
 function revalidate(request) {
-  if (request.mode === 'navigate') {
-    // Запит навігації не можна скопіювати з новими параметрами — беремо лише адресу.
-    return fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
-  }
   return fetch(request, { cache: 'no-cache' });
 }
 
-async function networkFirst(request) {
-  const cache = await caches.open(CACHE_VERSION);
-  try {
-    const response = await withTimeout(revalidate(request), NETWORK_TIMEOUT_MS);
-    if (response.ok) cache.put(request, response.clone());
-    return response;
-  } catch {
-    const cached = await cache.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    if (request.mode === 'navigate') {
-      const page = await cache.match('index.html');
-      if (page) return page;
-    }
-    return new Response('Немає мережі, а цього файлу немає в кеші.', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-    });
-  }
+/** У кеші файл лежить один раз, під адресою без ?v=. */
+function cacheKey(request) {
+  const url = new URL(request.url);
+  url.search = '';
+  return url.href;
+}
+
+function notCached() {
+  return new Response('Немає мережі, а цього файлу немає в кеші.', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
 }
 
 function withTimeout(promise, ms) {

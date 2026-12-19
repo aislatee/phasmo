@@ -4,6 +4,7 @@ export const BEHAVIOR_LABELS = {
   fast: 'Одразу швидкий, без поступового розгону',
   slow: 'Помітно повільніший за звичайного',
   noLos: 'Не розганяється, коли бачить гравця',
+  voice: 'Не чує голосу за 3–9 м на тому ж поверсі',
 };
 
 export const EVIDENCE_STATE_LABELS = {
