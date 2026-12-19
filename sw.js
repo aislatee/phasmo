@@ -8,10 +8,13 @@
 // із кешу, бере звідти й усе інше. Дані (data/) можна змінити й без нової версії, тому сторінка
 // отримує їх одним набором: або всі з мережі, або всі з кешу.
 //
+// Запит, відповідь на який уже не потрібна, треба скасувати: доки він висить, браузер не починає
+// наступного запиту того самого файлу, і нова сторінка теж чекає.
+//
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v34';
+const CACHE_VERSION = 'phasmo-v35';
 const NETWORK_TIMEOUT_MS = 3000;
 const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 
@@ -79,6 +82,8 @@ const pagesWithoutNetwork = new Set();
 const DATA_FILES = PRECACHE.filter((path) => path.startsWith('data/')).map((path) => new URL(path, self.location).href);
 const dataSets = new Map(); // сторінка → її набір даних
 
+const updateRequests = new Map(); // запит файлу нової версії (його AbortController) → сторінка, яка на нього чекає
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
@@ -90,8 +95,10 @@ async function openPage(event) {
   const key = cacheKey(event.request);
   try {
     // Запит навігації не можна скопіювати з новими параметрами — беремо лише адресу.
-    const network = fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' });
-    const response = await withTimeout(network, NETWORK_TIMEOUT_MS);
+    const response = await withTimeout(
+      (signal) => fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin', signal }),
+      NETWORK_TIMEOUT_MS,
+    );
     if (response.ok) event.waitUntil(keepPage(cache, key, response.clone()));
     return response;
   } catch {
@@ -109,6 +116,7 @@ async function keepPage(cache, key, response) {
 }
 
 async function loadFile({ request, clientId }) {
+  cancelForClosedPages(clientId);
   const cache = await caches.open(CACHE_VERSION);
   const key = cacheKey(request);
   if (pagesFromCache.has(clientId)) {
@@ -117,7 +125,7 @@ async function loadFile({ request, clientId }) {
   }
   // Файл іншої версії, ніж кеш: лише з мережі, скільки б це не тривало.
   const version = new URL(request.url).searchParams.get('v');
-  if (version !== null && version !== VERSION) return revalidate(request);
+  if (version !== null && version !== VERSION) return loadUpdate(request, clientId);
   if (clientId && DATA_FILES.includes(key)) {
     if (!dataSets.has(clientId)) dataSets.set(clientId, loadDataSet(cache, clientId));
     return (await dataSets.get(clientId)).get(key)?.clone() ?? notCached();
@@ -127,7 +135,7 @@ async function loadFile({ request, clientId }) {
     if (cached) return cached;
   }
   try {
-    const response = await withTimeout(revalidate(request), NETWORK_TIMEOUT_MS);
+    const response = await withTimeout((signal) => revalidate(request, signal), NETWORK_TIMEOUT_MS);
     if (response.ok) cache.put(key, response.clone());
     return response;
   } catch {
@@ -136,13 +144,31 @@ async function loadFile({ request, clientId }) {
   }
 }
 
+/** Файл нової версії: чекати скільки завгодно, але лише доки сторінку не закрито. */
+async function loadUpdate(request, clientId) {
+  const controller = new AbortController();
+  updateRequests.set(controller, clientId);
+  try {
+    return await revalidate(request, controller.signal);
+  } finally {
+    updateRequests.delete(controller);
+  }
+}
+
+/** Сам браузер про закриту сторінку не каже, тому перевіряємо, коли файли просить інша. */
+async function cancelForClosedPages(currentId) {
+  for (const [controller, clientId] of updateRequests) {
+    if (clientId !== currentId && !(await self.clients.get(clientId))) controller.abort();
+  }
+}
+
 /** Усі файли даних: свіжі, якщо кожен прийшов вчасно, цілим і без помилки, інакше всі з кешу. Повертає Map «адреса → відповідь». */
 async function loadDataSet(cache, clientId) {
-  const collect = async (load) => new Map(await Promise.all(DATA_FILES.map(async (url) => [url, await load(url)])));
+  const collect = async (load, signal) => new Map(await Promise.all(DATA_FILES.map(async (url) => [url, await load(url, signal)])));
   const fromCache = () => collect((url) => cache.match(url));
   if (pagesWithoutNetwork.has(clientId)) return fromCache();
   try {
-    const fresh = await withTimeout(collect(downloadWhole), NETWORK_TIMEOUT_MS);
+    const fresh = await withTimeout((signal) => collect(downloadWhole, signal), NETWORK_TIMEOUT_MS);
     await Promise.all([...fresh].map(([url, response]) => cache.put(url, response.clone())));
     return fresh;
   } catch {
@@ -152,16 +178,16 @@ async function loadDataSet(cache, clientId) {
 }
 
 /** fetch віддає відповідь ще до того, як прийшов увесь файл, тому дочитуємо його до кінця. */
-async function downloadWhole(url) {
-  const response = await revalidate(`${url}?v=${VERSION}`);
+async function downloadWhole(url, signal) {
+  const response = await revalidate(`${url}?v=${VERSION}`, signal);
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return new Response(await response.blob()); // blob зберігає Content-Type
 }
 
 // cache: 'no-cache' — питати сервер, чи файл змінився (дешеве 304, якщо ні).
 // Без цього браузер може віддати застарілий JS зі свого HTTP-кешу, а свіжі JSON — з мережі.
-function revalidate(request) {
-  return fetch(request, { cache: 'no-cache' });
+function revalidate(request, signal) {
+  return fetch(request, { cache: 'no-cache', signal });
 }
 
 /** У кеші файл лежить один раз, під адресою без ?v=. */
@@ -178,10 +204,15 @@ function notCached() {
   });
 }
 
-function withTimeout(promise, ms) {
+/** load(signal) має встигнути за ms. Якщо не встиг або не вдалося, скасовуємо все, що він ще просить. */
+function withTimeout(load, ms) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), ms);
-    promise.then(
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      reject(new Error('timeout'));
+      controller.abort();
+    }, ms);
+    load(controller.signal).then(
       (value) => {
         clearTimeout(timer);
         resolve(value);
@@ -189,6 +220,7 @@ function withTimeout(promise, ms) {
       (err) => {
         clearTimeout(timer);
         reject(err);
+        controller.abort();
       },
     );
   });
