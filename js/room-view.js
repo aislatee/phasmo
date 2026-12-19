@@ -1,7 +1,7 @@
 // Вкладка «Кімната»: вибір карти, відмітки кімнат, порада, ваги.
 
 import { resolveMap, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf } from './rooms.js';
-import { planFor, buildFloor, fitLabel } from './plan.js';
+import { planFor, buildFloor, fitLabel, scrollToFit } from './plan.js';
 import { $, esc } from './dom.js';
 import { showToast } from './toast.js';
 import { shortOf, temperatureHint } from './i18n.js';
@@ -15,10 +15,21 @@ let scrollToRoom = null;
 const ZOOMS = [1, 1.5, 2, 3];
 let zoom = 0; // індекс у ZOOMS
 const floorCache = new Map(); // «карта поверх» → результат buildFloor
+const planScroll = new Map(); // «карта поверх» → прокрутка плану
 
 /** Закрити панель відміток (напр., для нового розслідування). */
 export function collapseRoom() {
   expandedRoom = null;
+}
+
+/**
+ * Запам'ятати прокрутку планів, які зараз видно. Викликати перед перемальовуванням, доки вкладку не сховано:
+ * схований план завжди показує нуль.
+ */
+export function rememberPlanScroll() {
+  for (const el of $('room-floors').querySelectorAll('.plan-scroll')) {
+    if (el.clientWidth > 0) planScroll.set(el.dataset.floor, el.scrollLeft);
+  }
 }
 
 /** ctx: { state, data, update(mutator), updateFromInput(mutator), render() } */
@@ -49,7 +60,9 @@ export function bindRoomView(ctx) {
   window.addEventListener('resize', () => {
     if (window.innerWidth === width) return;
     width = window.innerWidth;
-    if (ctx.state.tab === 'room' && ctx.state.roomView === 'plan') ctx.render();
+    if (ctx.state.tab !== 'room' || ctx.state.roomView !== 'plan') return;
+    ctx.render();
+    keepRoomVisible();
   });
 }
 
@@ -262,14 +275,24 @@ function scrollToExpanded() {
   keepRoomVisible();
 }
 
-/** Панель відміток лежить унизу екрана: якщо вона закрила обрану кімнату, підкрутити сторінку. */
+/**
+ * Якщо обрану кімнату закрила панель відміток або край плану, підкрутити сторінку й план.
+ * Панель лежить унизу екрана, а на телефоні боком — праворуч від плану.
+ */
 function keepRoomVisible() {
+  const GAP = 12;
   const sheet = $('room-sheet');
   if (!expandedRoom || sheet.hidden) return;
-  const room = document.querySelector(`g[data-room="${CSS.escape(expandedRoom)}"]`)?.getBoundingClientRect();
-  if (!room) return;
-  const over = room.bottom + 12 - sheet.getBoundingClientRect().top;
-  if (over > 0) window.scrollBy(0, over);
+  const g = document.querySelector(`g[data-room="${CSS.escape(expandedRoom)}"]`);
+  if (!g) return;
+  const room = g.getBoundingClientRect();
+  const panel = sheet.getBoundingClientRect();
+  const scroller = g.closest('.plan-scroll');
+  const plan = scroller.getBoundingClientRect();
+  const top = document.querySelector('.topbar').getBoundingClientRect().bottom;
+  const bottom = panel.left >= plan.right ? window.innerHeight : panel.top;
+  scroller.scrollLeft += scrollToFit([room.left, room.right], [plan.left, plan.right], GAP);
+  window.scrollBy(0, scrollToFit([room.top, room.bottom], [top, bottom], GAP));
 }
 
 // ---------- План ----------
@@ -297,7 +320,6 @@ function renderPlan(ctx, map, plan, scoreById, topScore) {
   const fit = Math.floor(box.getBoundingClientRect().width) / widest;
   const cell = Math.min(30, fit >= 14 ? fit : 19) * ZOOMS[zoom];
 
-  const scrolled = new Map([...box.querySelectorAll('.plan-scroll')].map((el) => [el.dataset.floor, el.scrollLeft]));
   box.innerHTML = `<div class="plan-floors">${floors
     .map(({ floor, shape }) => floorSvg(ctx, map, floor, shape, cell, scoreById, topScore))
     .join('')}</div>`;
@@ -305,7 +327,7 @@ function renderPlan(ctx, map, plan, scoreById, topScore) {
     const key = `${map.id} ${floor.id}`;
     const el = box.querySelector(`[data-floor="${CSS.escape(key)}"]`);
     const start = ((shape.entrance?.x ?? shape.x + shape.w / 2) - shape.x + PAD) * cell - el.clientWidth / 2;
-    el.scrollLeft = scrolled.get(key) ?? start;
+    el.scrollLeft = planScroll.get(key) ?? start;
   }
 }
 
@@ -530,7 +552,11 @@ function controlButtons(ctx, room) {
 function renderWeights(defs, overrides) {
   const box = $('weights');
   const focused = document.activeElement?.dataset?.weight;
-  if (focused) return; // не перемальовуємо, поки гравець вводить число
+  if (focused) {
+    // поки гравець вводить число, поля не перемальовуємо, лише позначаємо змінені
+    for (const input of box.querySelectorAll('input')) input.closest('label').classList.toggle('weight-changed', input.dataset.weight in overrides);
+    return;
+  }
   box.innerHTML = Object.entries(defs)
     .map(([key, def]) => {
       const value = overrides[key] ?? def.value;

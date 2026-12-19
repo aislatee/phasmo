@@ -132,3 +132,16 @@ export function fitLabel(name, box) {
   }
   return best;
 }
+
+/**
+ * На скільки прокрутити вздовж однієї осі, щоб кімнату lo…hi було видно в полі from…to із запасом gap.
+ * Кімнату, довшу за поле, показуємо від початку; якщо вона вже займає все поле, нічого не рухаємо.
+ */
+export function scrollToFit([lo, hi], [from, to], gap) {
+  const beyondEnd = hi + gap - to;
+  const beforeStart = from + gap - lo;
+  if (beyondEnd > 0 && beforeStart > 0) return 0;
+  if (beyondEnd > 0) return Math.min(beyondEnd, -beforeStart);
+  if (beforeStart > 0) return -Math.min(beforeStart, -beyondEnd);
+  return 0;
+}

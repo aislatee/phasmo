@@ -69,7 +69,7 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-:is(button, summary, select, input, textarea, a):focus-visible { outline: 3px solid var(--ivory); outline-offset: 2px; }
+:is(button, summary, select, input, textarea, a, [tabindex="-1"]):focus-visible { outline: 3px solid var(--ivory); outline-offset: 2px; }
 
 strong { font-family: var(--serif); font-weight: 600; }
 a { color: var(--ivory); text-underline-offset: 0.15em; }
@@ -714,6 +714,7 @@ body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: 120px; bottom: auto;
   overflow-y: auto;
 }
 .hunt-overlay[hidden] { display: none; }
+.hunt-overlay:focus-visible { outline: none; } /* займає весь екран, рамку видно на його кнопках */
 .hunt-overlay[data-phase="hunt"],
 .hunt-overlay[data-phase="open"] { --phase: #ff7a5e; background: #3d150d; }
 .hunt-overlay[data-phase="over"] { --phase: var(--ivory); background: var(--ground); }
@@ -829,6 +830,26 @@ body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: 120px; bottom: auto;
   .tabs { flex: 1; order: 1; }
   .topbar-row { order: 2; }
   .timer-strip { order: 3; flex-basis: 100%; }
+
+  /* Панель кімнати — праворуч від плану: знизу вона закрила б його весь. */
+  :root { --sheet: calc(320px + env(safe-area-inset-right)); }
+  .room-sheet {
+    left: auto;
+    right: 0;
+    width: var(--sheet);
+    max-height: calc(100% - 54px); /* шапка лишається видимою */
+    overflow-y: auto;
+    transform: none;
+    padding: 10px calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 14px;
+    border-left: 3px solid var(--ivory);
+  }
+  .sheet-head { margin-bottom: 6px; }
+  .room-sheet :is(.rc, .rc-counter .rc) { min-height: 44px; }
+  .room-sheet .rc-counter { grid-template-columns: 40px 1fr; }
+  .room-sheet .rc-inc { padding-inline: 2px; font-size: 0.94rem; } /* «Взаємодія 12» — в один рядок */
+  .sheet-open { padding-bottom: 0; }
+  .sheet-open #room-floors { padding-right: calc(var(--sheet) + 12px - var(--gutter) - max(0px, (100vw - var(--content)) / 2)); }
+  body:has(#tab-room:not([hidden]) .sheet-open) #toast { top: auto; bottom: 12px; left: calc((100vw - var(--sheet)) / 2); width: calc(100vw - var(--sheet) - 24px); }
 }
 
 /* Широкі екрани: ліворуч те, що відмічаєш, праворуч — що з цього випливає. */

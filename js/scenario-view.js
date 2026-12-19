@@ -11,15 +11,13 @@ let lastPassed = {}; // id таймера → скільки позначок у
 let huntCollapsedFor = null; // мітка старту полювання, для якого великий екран згорнуто
 let lastHuntPhase = null;
 const RING = 2 * Math.PI * 52; // довжина кола на великому екрані полювання
-let notesTimer = null;
 let openTips = new Set();
 
 /** ctx: { state, data, update(mutator), render(), save(), goTab(tab) } */
 export function bindScenarioView(ctx) {
   $('notes').addEventListener('input', (e) => {
     ctx.state.notes = e.target.value;
-    clearTimeout(notesTimer);
-    notesTimer = setTimeout(() => ctx.save(), 400);
+    ctx.save(); // одразу: сторінку можуть оновити чи закрити відразу після останньої літери
   });
   setInterval(() => tick(ctx), 250);
   document.addEventListener('keydown', (e) => {
@@ -242,16 +240,27 @@ function tick(ctx) {
     }
   }
 
+  // Кнопки в шапці створюємо, лише коли змінився набір таймерів, а щосекунди міняємо тільки текст:
+  // нова кнопка забрала б фокус і натискання, яке саме триває.
   const strip = $('timer-strip');
   strip.hidden = running.length === 0;
-  const html = running
-    .map(({ spec, st }) => {
-      // Полювання в шапці відкриває великий екран, решта — вкладку з таймерами.
-      const action = spec.id === 'hunt' ? 'data-action="hunt-show"' : 'data-action="go" data-id="timers"';
-      return `<button type="button" class="strip-item${st.done ? ' strip-done' : ''}" ${action}>${esc(spec.title)} ${formatTime(st.elapsed)}</button>`;
-    })
-    .join('');
-  if (strip.innerHTML !== html) strip.innerHTML = html;
+  const ids = running.map(({ spec }) => spec.id).join();
+  if (strip.dataset.timers !== ids) {
+    strip.dataset.timers = ids;
+    strip.innerHTML = running
+      .map(({ spec }) => {
+        // Полювання в шапці відкриває великий екран, решта — вкладку з таймерами.
+        const action = spec.id === 'hunt' ? 'data-action="hunt-show"' : 'data-action="go" data-id="timers"';
+        return `<button type="button" class="strip-item" ${action}></button>`;
+      })
+      .join('');
+  }
+  running.forEach(({ spec, st }, i) => {
+    const item = strip.children[i];
+    const text = `${spec.title} ${formatTime(st.elapsed)}`;
+    if (item.textContent !== text) item.textContent = text;
+    item.classList.toggle('strip-done', st.done);
+  });
 
   const hunt = running.find((r) => r.spec.id === 'hunt');
   updateHuntOverlay(hunt?.spec, hunt?.st, state.timers.hunt ?? null);
@@ -267,7 +276,13 @@ const PHASE_TEXT = {
 function updateHuntOverlay(spec, st, startedAt) {
   const overlay = $('hunt-overlay');
   const visible = Boolean(spec && st?.running && startedAt !== null && huntCollapsedFor !== startedAt);
-  if (overlay.hidden === visible) overlay.hidden = !visible;
+  if (overlay.hidden === visible) {
+    const focused = document.activeElement;
+    const keyboardInside = overlay.contains(focused) && focused.matches(':focus-visible');
+    overlay.hidden = !visible;
+    if (visible) overlay.focus({ preventScroll: true }); // інакше фокус лишиться під цим екраном
+    else if (keyboardInside) ($('timer-strip').querySelector('[data-action="hunt-show"]') ?? $('timer-strip').querySelector('button'))?.focus();
+  }
   if (!visible) {
     lastHuntPhase = null;
     return;

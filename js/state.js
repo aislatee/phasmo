@@ -7,6 +7,15 @@ export const STORAGE_KEY = 'phasmo-helper:v1';
 export const TABS = ['ghost', 'room', 'scenario'];
 const MAX_NOTES = 20000;
 
+/** localStorage або null, якщо браузер його не дає: із забороною на дані сайтів падає вже саме звернення. */
+export function browserStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * previous — стан, з якого переносяться налаштування, що не залежать від конкретного
  * розслідування: складність, мова, вкладка, «не вимикати екран», обрана карта, ваги кімнат.

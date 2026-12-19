@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/phasmo-sans-400.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="fonts/phasmo-serif-600.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=23">
   <!--
     Версія в адресах модулів: після оновлення браузер не змішає нові й старі файли зі свого кешу.
     Змінюєш JS або CSS — підніми v тут і CACHE_VERSION у sw.js (тест перевіряє, що вони однакові).
@@ -19,19 +19,19 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/app.js": "./js/app.js?v=17",
-      "./js/dom.js": "./js/dom.js?v=17",
-      "./js/filter.js": "./js/filter.js?v=17",
-      "./js/i18n.js": "./js/i18n.js?v=17",
-      "./js/icons.js": "./js/icons.js?v=17",
-      "./js/toast.js": "./js/toast.js?v=17",
-      "./js/plan.js": "./js/plan.js?v=17",
-      "./js/room-view.js": "./js/room-view.js?v=17",
-      "./js/rooms.js": "./js/rooms.js?v=17",
-      "./js/scenario-view.js": "./js/scenario-view.js?v=17",
-      "./js/state.js": "./js/state.js?v=17",
-      "./js/timers.js": "./js/timers.js?v=17",
-      "./js/wakelock.js": "./js/wakelock.js?v=17"
+      "./js/app.js": "./js/app.js?v=23",
+      "./js/dom.js": "./js/dom.js?v=23",
+      "./js/filter.js": "./js/filter.js?v=23",
+      "./js/i18n.js": "./js/i18n.js?v=23",
+      "./js/icons.js": "./js/icons.js?v=23",
+      "./js/toast.js": "./js/toast.js?v=23",
+      "./js/plan.js": "./js/plan.js?v=23",
+      "./js/room-view.js": "./js/room-view.js?v=23",
+      "./js/rooms.js": "./js/rooms.js?v=23",
+      "./js/scenario-view.js": "./js/scenario-view.js?v=23",
+      "./js/state.js": "./js/state.js?v=23",
+      "./js/timers.js": "./js/timers.js?v=23",
+      "./js/wakelock.js": "./js/wakelock.js?v=23"
     }
   }
   </script>
@@ -52,7 +52,7 @@
       window.addEventListener('load', function () { setTimeout(fail, 10000); });
     })();
   </script>
-  <script type="module" src="./js/app.js?v=17"></script>
+  <script type="module" src="./js/app.js?v=23"></script>
 </head>
 <body>
   <header class="topbar">
@@ -177,7 +177,7 @@
     </div>
   </main>
 
-  <div id="hunt-overlay" class="hunt-overlay" hidden role="dialog" aria-labelledby="ho-phase">
+  <div id="hunt-overlay" class="hunt-overlay" hidden tabindex="-1" role="dialog" aria-labelledby="ho-phase">
     <div class="ho-inner">
       <div id="ho-phase" class="ho-phase">Полювання</div>
       <div class="ho-ring">

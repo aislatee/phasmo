@@ -8,10 +8,10 @@ import {
   suggestBehaviorTests,
   BEHAVIOR_FILTERS,
 } from './filter.js';
-import { loadState, saveState, resetInvestigation, TABS } from './state.js';
-import { bindRoomView, collapseRoom, handleRoomAction, renderRooms } from './room-view.js';
+import { browserStorage, loadState, saveState, resetInvestigation, TABS } from './state.js';
+import { bindRoomView, collapseRoom, handleRoomAction, rememberPlanScroll, renderRooms } from './room-view.js';
 import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTIONS } from './scenario-view.js';
-import { $, esc, createAfterPress } from './dom.js';
+import { $, esc, createAfterPress, keepFocus } from './dom.js';
 import { createWakeLock } from './wakelock.js';
 import { evidenceIcon } from './icons.js';
 import { showToast, bindToast } from './toast.js';
@@ -30,6 +30,7 @@ import {
 
 let data;
 let state;
+let storage; // null — браузер забороняє зберігати, відмітки живуть до закриття сторінки
 const expanded = new Set(); // розгорнуті картки привидів (не зберігаються)
 
 // Для анімацій: що було на екрані до останньої зміни.
@@ -59,7 +60,7 @@ const ctx = {
   update: (mutator) => update(mutator),
   updateFromInput: (mutator) => updateFromInput(mutator),
   render: () => render(),
-  save: () => saveState(localStorage, state),
+  save: () => saveState(storage, state),
   goTab: (tab) => goTab(tab),
 };
 
@@ -114,8 +115,9 @@ async function init() {
     return;
   }
 
+  storage = browserStorage();
   state = loadState(
-    localStorage,
+    storage,
     data.evidence.map((e) => e.id),
     data.difficulties.map((d) => d.id),
     data.ghosts.map((g) => g.id),
@@ -137,6 +139,7 @@ async function init() {
   setupWakeLock();
   setupOffline();
   render();
+  if (!storage) showToast('Браузер не дає зберігати дані: після оновлення сторінки відмітки зникнуть.', { timeout: 12000 });
 }
 
 // ---------- Екран і офлайн ----------
@@ -189,16 +192,17 @@ function evidenceCount() {
 
 function update(mutator) {
   mutator();
-  saveState(localStorage, state);
+  saveState(storage, state);
   render();
 }
 
 /** Зміна з поля вводу: зберегти одразу, а перемалювати, коли кнопка під пальцем отримає свій click. */
 function updateFromInput(mutator) {
   mutator();
-  saveState(localStorage, state);
+  saveState(storage, state);
   renderWaiting = true;
-  afterPress(() => renderWaiting && render());
+  // Не в самій події: Tab спершу має перевести фокус на наступний елемент, інакше той зникне раніше.
+  setTimeout(() => afterPress(() => renderWaiting && render()));
 }
 
 function onClick(event) {
@@ -267,6 +271,10 @@ function handleAction(action, id) {
 // ---------- Малювання ----------
 
 function render() {
+  keepFocus(draw);
+}
+
+function draw() {
   renderWaiting = false;
   const n = evidenceCount();
   const lang = state.lang;
@@ -275,6 +283,7 @@ function render() {
   for (const tab of document.querySelectorAll('#tabs .tab')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.id === state.tab));
   }
+  rememberPlanScroll();
   $('tab-ghost').hidden = state.tab !== 'ghost';
   $('tab-room').hidden = state.tab !== 'room';
   $('tab-scenario').hidden = state.tab !== 'scenario';
@@ -469,7 +478,11 @@ function renderGhostList(remaining, n, lang) {
   const shown = data.ghosts.filter((g) => currentIds.includes(g.id) || leaving.includes(g.id));
   list.innerHTML = shown.map((g) => ghostItem(g, null, n, lang)).join('');
   if (!animate) return;
-  for (const id of leaving) list.querySelector(`[data-ghost="${id}"]`)?.classList.add('ghost-leaving');
+  for (const id of leaving) {
+    const item = list.querySelector(`[data-ghost="${id}"]`);
+    item?.classList.add('ghost-leaving');
+    if (item) item.inert = true; // за мить зникне: фокус сюди не ставити
+  }
   for (const id of entering) list.querySelector(`[data-ghost="${id}"]`)?.classList.add('ghost-entering');
   if (leaving.length) {
     setTimeout(() => list.querySelectorAll('.ghost-leaving').forEach((el) => el.remove()), 380);

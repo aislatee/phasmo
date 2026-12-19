@@ -1,6 +1,7 @@
 // Service worker: щоб сторінка працювала без мережі.
 // Стратегія «спершу мережа»: свіжі файли, коли мережа є (оновлення даних видно одразу),
-// і кеш, коли мережі немає або вона не відповідає за NETWORK_TIMEOUT_MS.
+// і кеш, коли мережі немає або вона не відповідає за NETWORK_TIMEOUT_MS. Файли завантажуються кроками
+// (сторінка → app.js → його модулі → дані), тож на мовчазну мережу сторінка чекає один раз, а не щокроку.
 //
 // Файли різних версій не змішуються. У кеші лише одна версія. Файл іншої версії (її видно з ?v=
 // в адресі; для даних ?v= додає js/app.js) береться тільки з мережі. Сторінка, яка відкрилась
@@ -9,7 +10,7 @@
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v17';
+const CACHE_VERSION = 'phasmo-v23';
 const NETWORK_TIMEOUT_MS = 3000;
 const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 
@@ -71,6 +72,9 @@ self.addEventListener('activate', (event) => {
 // на сайті вже може бути нова версія.
 const pagesFromCache = new Set();
 
+// Сторінки, яким мережа вже раз не відповіла вчасно: решту файлів своєї версії вони беруть одразу з кешу.
+const pagesWithoutNetwork = new Set();
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
@@ -110,11 +114,16 @@ async function loadFile({ request, clientId }) {
   // Файл іншої версії, ніж кеш: лише з мережі, скільки б це не тривало.
   const version = new URL(request.url).searchParams.get('v');
   if (version !== null && version !== VERSION) return revalidate(request);
+  if (pagesWithoutNetwork.has(clientId)) {
+    const cached = await cache.match(key);
+    if (cached) return cached;
+  }
   try {
     const response = await withTimeout(revalidate(request), NETWORK_TIMEOUT_MS);
     if (response.ok) cache.put(key, response.clone());
     return response;
   } catch {
+    pagesWithoutNetwork.add(clientId);
     return (await cache.match(key)) ?? notCached();
   }
 }
