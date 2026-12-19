@@ -91,6 +91,16 @@ export function huntPhase(spec, st) {
   return { phase: 'over', big: st.elapsed - end, progress: 1 };
 }
 
+const HUNT_SCREEN_SECONDS = 300; // найдовше звичайне полювання — 63 с, прокляте — на 20 с довше
+
+/**
+ * Полювання давно мало скінчитись, а його таймер ніхто не зупинив: великий екран уже не потрібен.
+ * openedAt — коли гравець востаннє сам відкрив цей екран; час — у мс.
+ */
+export function isHuntForgotten(startedAt, openedAt, now) {
+  return now - Math.max(startedAt, openedAt) > HUNT_SCREEN_SECONDS * 1000;
+}
+
 /** 75 → «1:15», 5.4 → «0:05». */
 export function formatTime(seconds) {
   const s = Math.max(0, Math.floor(seconds));

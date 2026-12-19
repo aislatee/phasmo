@@ -1,9 +1,13 @@
 // План поверху: з прямокутників у plans.json робить контури кімнат для SVG. Без DOM.
 
-/** План карти; Restricted-варіант бере план основної карти. null, якщо плану немає. */
+/** План карти; Restricted-варіант бере план основної карти, але може мати власний вхід. null, якщо плану немає. */
 export function planFor(plans, maps, mapId) {
   const map = maps.find((m) => m.id === mapId);
-  return plans[mapId] ?? plans[map?.parent] ?? null;
+  const plan = plans[mapId] ?? plans[map?.parent] ?? null;
+  if (!plan) return null;
+  return Object.fromEntries(
+    Object.entries(plan).map(([id, floor]) => [id, { ...floor, entrance: floor.entranceFor?.[mapId] ?? floor.entrance }]),
+  );
 }
 
 /** Розкладає кімнати по клітинках; пізніші перекривають попередні. Повертає Map «x,y» → назва. */

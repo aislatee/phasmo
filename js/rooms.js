@@ -31,8 +31,12 @@ export function normalizeMarks(raw) {
   for (const key of ['checked', 'closed', 'pinned']) {
     if (typeof raw[key] === 'boolean') m[key] = raw[key];
   }
-  return m;
+  return m.pinned ? setPinned(m, true) : m;
 }
+
+// «Привид тут» і «Закрита» суперечать одне одному, тому діє остання натиснута позначка, а інша знімається.
+export const setPinned = (marks, pinned) => ({ ...marks, pinned, closed: marks.closed && !pinned });
+export const setClosed = (marks, closed) => ({ ...marks, closed, pinned: marks.pinned && !closed });
 
 export function hasSignals(marks) {
   return Boolean(marks.temp || marks.emf || marks.activity || marks.events);

@@ -23,6 +23,11 @@ export function nameOf(entity, lang) {
   return entity.name[lang] ?? entity.name.en;
 }
 
+/** Назви привидів і доказів у тексті з даних: «{demon} уже може полювати» → «Демон…» або «Demon…». byId — Map усіх привидів і доказів. */
+export function withNames(text, byId, lang) {
+  return text.replace(/\{(\w+)\}/g, (mark, id) => (byId.has(id) ? nameOf(byId.get(id), lang) : mark));
+}
+
 export function shortOf(evidence, lang) {
   return evidence.short?.[lang] ?? nameOf(evidence, lang);
 }
@@ -53,7 +58,7 @@ export function temperatureHint(difficulty) {
   const on = difficulty?.fuseOnAtStart;
   const main =
     on === true
-      ? 'Щиток на початку ввімкнено, тож у приміщеннях 20 °C. Шукай кімнату, де помітно менше, ніж в інших: уже 15–17 °C — сигнал.'
+      ? 'Щиток на початку ввімкнено, тож у приміщеннях 20 °C. Шукай кімнату, де помітно менше, ніж в інших.'
       : on === false
         ? 'Щиток на початку вимкнено, тож прохолодно всюди (5–16 °C, залежно від погоди). Увімкни його: звичайні кімнати почнуть грітися, а кімната привида — ні.'
         : 'Шукай кімнату, холоднішу за інші. Зі ввімкненим щитком звичайні кімнати прогріваються до 20 °C.';

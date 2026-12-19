@@ -1,14 +1,15 @@
 // Вкладка «Сценарій»: таймери, покроковий чекліст, нотатки. Плюс смужка таймерів у шапці.
 
-import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase } from './timers.js';
+import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase, isHuntForgotten } from './timers.js';
 import { $, esc } from './dom.js';
 import { mergeHuntTime } from './filter.js';
-import { seconds } from './i18n.js';
+import { seconds, withNames } from './i18n.js';
 
 const LINK_LABELS = { ghost: 'Привид →', room: 'Кімната →', timers: 'Таймери ↑' };
 
 let lastPassed = {}; // id таймера → скільки позначок уже пройдено (для вібрації)
 let huntCollapsedFor = null; // мітка старту полювання, для якого великий екран згорнуто
+let huntOpenedAt = 0; // коли гравець востаннє сам відкрив великий екран із шапки
 let lastHuntPhase = null;
 const RING = 2 * Math.PI * 52; // довжина кола на великому екрані полювання
 let openTips = new Set();
@@ -28,11 +29,21 @@ export function bindScenarioView(ctx) {
   });
 }
 
+/** Вставляє в тексти з даних назви привидів і доказів обраною мовою. */
+const namer =
+  ({ state, data }) =>
+  (text) =>
+    withNames(text, data.namedById, state.lang);
+
 function specs(ctx) {
   const { state, data } = ctx;
   const difficulty = data.difficulties.find((d) => d.id === state.difficulty);
   const mapSize = data.maps.find((m) => m.id === state.mapId)?.size;
-  return data.timers.map((def) => timerSpec(def, { difficulty, mapSize }));
+  const named = namer(ctx);
+  return data.timers.map((def) => {
+    const spec = timerSpec(def, { difficulty, mapSize });
+    return { ...spec, hint: named(spec.hint), markers: spec.markers.map((m) => ({ ...m, text: named(m.text) })) };
+  });
 }
 
 export function handleScenarioAction(ctx, action, id) {
@@ -72,6 +83,7 @@ export function handleScenarioAction(ctx, action, id) {
       return tick(ctx);
     case 'hunt-show':
       huntCollapsedFor = null;
+      huntOpenedAt = Date.now();
       return tick(ctx);
     case 'step':
       return ctx.update(() => {
@@ -115,13 +127,14 @@ export function renderScenario(ctx) {
   const progress = scenarioProgress(data.phases, state.scenario);
   $('scenario-count').textContent = `${progress.done} з ${progress.total}`;
   const done = new Set(state.scenario);
+  const named = namer(ctx);
   $('scenario').innerHTML = data.phases
     .map((phase, i) => {
       const p = progress.byPhase[i];
       const current = progress.current === phase.id;
       return `<div class="phase${current ? ' phase-current' : ''}${p.done === p.total ? ' phase-done' : ''}">
         <h3 class="phase-title">${i + 1}. ${esc(phase.title)} <span class="hint-inline">${p.done}/${p.total}</span></h3>
-        <ul class="steps">${phase.steps.map((s) => stepItem(s, done.has(s.id))).join('')}</ul>
+        <ul class="steps">${phase.steps.map((s) => stepItem({ ...s, text: named(s.text), tip: s.tip && named(s.tip) }, done.has(s.id))).join('')}</ul>
       </div>`;
     })
     .join('');
@@ -275,7 +288,9 @@ const PHASE_TEXT = {
 
 function updateHuntOverlay(spec, st, startedAt) {
   const overlay = $('hunt-overlay');
-  const visible = Boolean(spec && st?.running && startedAt !== null && huntCollapsedFor !== startedAt);
+  const visible = Boolean(
+    spec && st?.running && startedAt !== null && huntCollapsedFor !== startedAt && !isHuntForgotten(startedAt, huntOpenedAt, Date.now()),
+  );
   if (overlay.hidden === visible) {
     const focused = document.activeElement;
     const keyboardInside = overlay.contains(focused) && focused.matches(':focus-visible');

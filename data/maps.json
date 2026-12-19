@@ -168,7 +168,7 @@
       "parent": "brownstone",
       "onlyRooms": ["First Floor Main Corridor", "First Floor Left Corridor", "Second Floor Main Corridor", "Second Floor Left Corridor", "Lecture Hall", "Upstairs Male Teacher's Bathroom", "Upstairs Boy's Bathroom", "Class Room 20", "Class Room 21", "Class Room 22", "Class Room 32", "Class Room 33", "Class Room 34"],
       "notGhostRooms": ["First Floor Main Corridor", "First Floor Left Corridor", "Second Floor Main Corridor", "Second Floor Left Corridor"],
-      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант.",
+      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант. Головний вхід замкнено: заходь лівими бічними дверима, над ними горить світло.",
       "needsVerification": false
     },
     {
@@ -178,7 +178,7 @@
       "parent": "brownstone",
       "onlyRooms": ["First Floor Main Corridor", "First Floor Right Corridor", "Second Floor Main Corridor", "Second Floor Right Corridor", "Lecture Hall", "Upstairs Female Teacher's Bathroom", "Upstairs Girl's Bathroom", "Class Room 23", "Class Room 24", "Class Room 25", "Class Room 26", "Class Room 27", "Class Room 28"],
       "notGhostRooms": ["First Floor Main Corridor", "First Floor Right Corridor", "Second Floor Main Corridor", "Second Floor Right Corridor"],
-      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант.",
+      "note": "Варіант випадковий: одна передня чверть 1 або 2 поверху. Якщо не той — обери інший варіант. Головний вхід замкнено: заходь правими бічними дверима, над ними горить світло.",
       "needsVerification": false
     },
     {

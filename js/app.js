@@ -26,6 +26,7 @@ import {
   formatReason,
   formatBehaviorTest,
   seconds,
+  withNames,
 } from './i18n.js';
 
 let data;
@@ -40,6 +41,7 @@ let prevSuggestionHtml = '';
 
 const afterPress = createAfterPress(document);
 let renderWaiting = false; // зміна з поля вводу вже в стані, але ще не на екрані
+let rejectedSanity = null; // введене в поле глузду, але непридатне: лишаємо в полі й пояснюємо (не зберігається)
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Перезапустити CSS-анімацію класу cls на елементі. */
@@ -97,6 +99,7 @@ async function init() {
       ghostsMeta: ghostsFile.meta,
       evidence: evidenceFile.evidence,
       evidenceById: new Map(evidenceFile.evidence.map((e) => [e.id, e])),
+      namedById: new Map([...ghostsFile.ghosts, ...evidenceFile.evidence].map((x) => [x.id, x])), // для withNames
       difficulties: difficultyFile.difficulties,
       maps: mapsFile.maps,
       weightDefs: weightsFile.weights,
@@ -218,6 +221,7 @@ function startNewInvestigation() {
   const wasExpanded = new Set(expanded);
   expanded.clear();
   collapseRoom();
+  rejectedSanity = null;
   update(() => (state = resetInvestigation(state, data.evidence.map((e) => e.id))));
   showToast('Нове розслідування: відмітки, таймери й нотатки скинуто.', {
     actionLabel: 'Повернути',
@@ -243,6 +247,7 @@ function handleAction(action, id) {
     case 'behavior':
       return update(() => (state.behavior[id] = !state.behavior[id]));
     case 'obs-clear':
+      if (id === 'huntSanity') rejectedSanity = null;
       return update(() => (state.obs[id] = null));
     case 'ghost-view':
       return update(() => (state.ghostView = id === 'table' ? 'table' : 'list'));
@@ -343,7 +348,7 @@ function renderDifficulty(n) {
   const parts = [`Привид дає ${n} ${pluralEvidence(n)}.`];
   if (current.setupSeconds) parts.push(`Підготовка: ${current.setupSeconds / 60} хв.`);
   if (current.graceSeconds) parts.push(`Пільговий період полювання: ${current.graceSeconds} с.`);
-  if (n === 0) parts.push('Визначай за поведінкою. Мімік усе одно показує примарний вогник.');
+  if (n === 0) parts.push(withNames('Визначай за поведінкою. {mimic} усе одно показує «{orbs}».', data.namedById, state.lang));
   else if (n < 3) parts.push('Частина доказів схована: став «немає», лише коли впевнений.');
   $('difficulty-hint').textContent = parts.join(' ');
 }
@@ -391,23 +396,30 @@ function renderObservations(ignored) {
       }
     </div>${warn(id)}`;
 
+  const rejected = rejectedSanity !== null;
   box.innerHTML = `
     <div class="obs-row">
       <label class="obs-label" for="obs-sanity">Середній глузд, коли почалось полювання</label>
       <span class="obs-input"><input id="obs-sanity" type="number" inputmode="numeric" min="0" max="100" step="1"
-        placeholder="—" value="${obs.huntSanity ?? ''}"> %</span>
-      ${obs.huntSanity !== null ? clear('huntSanity') : ''}
-    </div>${warn('huntSanity')}
+        placeholder="—" value="${esc(rejectedSanity ?? obs.huntSanity ?? '')}"${rejected ? ' aria-invalid="true" aria-describedby="obs-sanity-error"' : ''}> %</span>
+      ${rejected || obs.huntSanity !== null ? clear('huntSanity') : ''}
+    </div>${rejected ? '<p class="obs-warn" id="obs-sanity-error">Глузд буває від 0 до 100%. Введене не враховано.</p>' : warn('huntSanity')}
     ${timed('incenseHuntAt', 'Полювання почалось після пахощів через', 'Пахощі')}
     ${timed('cooldownHuntAt', 'Нове полювання почалось після попереднього через', 'Пауза між полюваннями')}
     <p class="hint">Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.</p>`;
 }
 
 function onObservationInput(event) {
-  if (event.target.id !== 'obs-sanity') return;
-  const raw = event.target.value.trim();
+  const input = event.target;
+  if (input.id !== 'obs-sanity') return;
+  const raw = input.value.trim();
   const v = raw === '' ? null : Math.round(Number(raw));
-  updateFromInput(() => (state.obs.huntSanity = v !== null && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null));
+  const fits = v !== null && v >= 0 && v <= 100; // NaN не проходить
+  const wrong = !fits && (raw !== '' || input.validity?.badInput);
+  updateFromInput(() => {
+    state.obs.huntSanity = fits ? v : null;
+    rejectedSanity = wrong ? raw : null;
+  });
 }
 
 function renderSuggestion(remaining, n, lang) {

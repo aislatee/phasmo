@@ -1,6 +1,6 @@
 // Вкладка «Кімната»: вибір карти, відмітки кімнат, порада, ваги.
 
-import { resolveMap, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf } from './rooms.js';
+import { resolveMap, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf, setPinned, setClosed } from './rooms.js';
 import { planFor, buildFloor, fitLabel, scrollToFit } from './plan.js';
 import { $, esc } from './dom.js';
 import { showToast } from './toast.js';
@@ -163,18 +163,15 @@ export function handleRoomAction(ctx, action, id) {
     case 'room-ev-dec':
       return change((m) => (m.events = Math.max(0, m.events - 1)));
     case 'room-close':
-      return change((m) => (m.closed = !m.closed));
+      return ctx.update(() => {
+        const m = marksOf(state, id);
+        setMarks(state, id, setClosed(m, !m.closed));
+      });
     case 'room-pin':
       return ctx.update(() => {
         const pin = !marksOf(state, id).pinned;
-        for (const other of Object.keys(state.rooms)) {
-          const m = marksOf(state, other);
-          m.pinned = false;
-          setMarks(state, other, m);
-        }
-        const m = marksOf(state, id);
-        m.pinned = pin;
-        setMarks(state, id, m);
+        for (const other of Object.keys(state.rooms)) setMarks(state, other, setPinned(marksOf(state, other), false));
+        setMarks(state, id, setPinned(marksOf(state, id), pin));
       });
     case 'room-recheck': {
       // Друге коло: зняти «перевірено» з усіх кімнат, інші відмітки лишити.
@@ -385,18 +382,25 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
 
   const door = shape.entrance;
   const extra = { left: door?.side === 'left' ? 1 : 0, top: door?.side === 'top' ? 1 : 0, bottom: door?.side === 'bottom' && door.y >= shape.y + shape.h ? 1 : 0 };
-  const doorText = !door
-    ? ''
-    : door.side === 'bottom'
-      ? `<text class="pr-door" x="${door.x + 0.5}" y="${door.y + 0.75}" font-size="0.6">▲ вхід</text>`
-      : door.side === 'top'
-        ? `<text class="pr-door" x="${door.x + 0.5}" y="${door.y - 0.3}" font-size="0.6">▼ вхід</text>`
-        : `<text class="pr-door" x="${door.x - 0.5}" y="${door.y + 0.75}" font-size="0.7">▶</text>`;
-
   const vx = shape.x - PAD - extra.left;
   const vy = shape.y - PAD - extra.top;
   const vw = shape.w + PAD * 2 + extra.left;
   const vh = shape.h + PAD * 2 + extra.top + extra.bottom;
+  // Біля краю плану підпис іде всередину, щоб не обрізався, а стрілка лишається навпроти дверей.
+  const HALF = 1; // приблизна половина ширини підпису, у клітинках
+  const doorLabel = (arrow, y) => {
+    const at = door.x + 0.5;
+    if (at - HALF < vx) return `<text class="pr-door" style="text-anchor:start" x="${door.x + 0.25}" y="${y}" font-size="0.6">${arrow} вхід</text>`;
+    if (at + HALF > vx + vw) return `<text class="pr-door" style="text-anchor:end" x="${door.x + 0.75}" y="${y}" font-size="0.6">вхід ${arrow}</text>`;
+    return `<text class="pr-door" x="${at}" y="${y}" font-size="0.6">${arrow} вхід</text>`;
+  };
+  const doorText = !door
+    ? ''
+    : door.side === 'bottom'
+      ? doorLabel('▲', door.y + 0.75)
+      : door.side === 'top'
+        ? doorLabel('▼', door.y - 0.3)
+        : `<text class="pr-door" x="${door.x - 0.5}" y="${door.y + 0.75}" font-size="0.7">▶</text>`;
   return `<div class="plan-floor">
     <h3 class="floor-title">${esc(floor.name)}</h3>
     <div class="plan-scroll" data-floor="${esc(`${map.id} ${floor.id}`)}">
