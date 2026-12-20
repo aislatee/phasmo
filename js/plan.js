@@ -104,11 +104,21 @@ export function buildFloor(floorPlan, names) {
     if (has(x, y) && !has(x - 1, y)) return { x, y, side: 'left' };
     return null;
   };
+  // Сходи показуємо, лише якщо вони в намальованій частині поверху.
   const near = (x, y, pad) => x >= box.x - pad && x <= box.x + box.w + pad && y >= box.y - pad && y <= box.y + box.h + pad;
+  const stairs = (floorPlan.stairs ?? []).filter(([x, y, w, h]) => near(x, y, 0) && near(x + w, y + h, 1));
+  // Підпис і відмітки ставимо поруч зі сходами, щоб їхні риски не йшли крізь текст.
+  const labelOf = (set) => {
+    const free = new Set(set);
+    for (const [x, y, w, h] of stairs) {
+      for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) free.delete(`${cx},${cy}`);
+    }
+    return labelBox(free.size ? free : set);
+  };
   return {
     ...box,
-    rooms: [...byRoom].map(([name, set]) => ({ name, d: outline(set), label: labelBox(set) })),
-    stairs: (floorPlan.stairs ?? []).filter(([x, y, w, h]) => near(x, y, 0) && near(x + w, y + h, 1)),
+    rooms: [...byRoom].map(([name, set]) => ({ name, d: outline(set), label: labelOf(set) })),
+    stairs,
     entrance: floorPlan.entrance ? doorAt(...floorPlan.entrance) : null,
   };
 }

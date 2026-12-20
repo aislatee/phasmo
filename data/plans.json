@@ -192,14 +192,14 @@
         "stairs": [[8, 2, 1, 2]],
         "entrance": [2, 5]
       },
-      "2F": { "rooms": [["Kitchen", [0, 0, 6, 6]]], "stairs": [[4, 1, 1, 2]] },
-      "3F": { "rooms": [["Dining Room", [0, 0, 6, 6]]], "stairs": [[4, 3, 1, 2]] },
-      "4F": { "rooms": [["Games Room", [0, 0, 6, 6]]], "stairs": [[5, 2, 1, 2]] },
-      "5F": { "rooms": [["Bathroom", [0, 0, 6, 4]], ["Bathroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1]] },
-      "6F": { "rooms": [["Master Bedroom Hallway", [0, 0, 6, 2]], ["Master Bedroom", [0, 2, 6, 4]]], "stairs": [[4, 0, 2, 1]] },
-      "7F": { "rooms": [["Child Bedroom", [0, 0, 6, 4]], ["Child Bedroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1]] },
-      "8F": { "rooms": [["Maintenance Room", [0, 0, 6, 6]]], "stairs": [[4, 4, 2, 1]] },
-      "9F": { "rooms": [["Lantern Room Bottom", [0, 0, 6, 6]]], "stairs": [[2, 4, 2, 1]] },
+      "2F": { "rooms": [["Kitchen", [0, 0, 6, 6]]], "stairs": [[4, 1, 1, 2], [0, 3, 1, 2]] },
+      "3F": { "rooms": [["Dining Room", [0, 0, 6, 6]]], "stairs": [[4, 3, 1, 2], [0, 3, 1, 2]] },
+      "4F": { "rooms": [["Games Room", [0, 0, 6, 6]]], "stairs": [[5, 2, 1, 2], [0, 1, 1, 2]] },
+      "5F": { "rooms": [["Bathroom", [0, 0, 6, 4]], ["Bathroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1], [0, 4, 2, 1]] },
+      "6F": { "rooms": [["Master Bedroom Hallway", [0, 0, 6, 2]], ["Master Bedroom", [0, 2, 6, 4]]], "stairs": [[4, 0, 2, 1], [0, 0, 2, 1]] },
+      "7F": { "rooms": [["Child Bedroom", [0, 0, 6, 4]], ["Child Bedroom Hallway", [0, 4, 6, 2]]], "stairs": [[4, 4, 2, 1], [0, 4, 2, 1]] },
+      "8F": { "rooms": [["Maintenance Room", [0, 0, 6, 6]]], "stairs": [[4, 4, 2, 1], [2, 2, 2, 2]] },
+      "9F": { "rooms": [["Lantern Room Bottom", [0, 0, 6, 6]]], "stairs": [[2, 5, 2, 1], [2, 2, 2, 2]] },
       "10F": { "rooms": [["Balcony", [0, 0, 6, 6]], ["Lantern Room Top", [1, 1, 4, 4]]], "stairs": [[3, 4, 2, 1]] }
     },
     "bleasdale": {
