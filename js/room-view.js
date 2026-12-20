@@ -368,7 +368,7 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
     return `<g class="pr${look ? ` pr-${look}` : ''}${open ? ' pr-open' : ''}" data-action="room-toggle" data-id="${esc(room.id)}" data-room="${esc(room.id)}"
       role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(name)}: ${esc(signalText(m))}${m.checked ? ', перевірено' : ''}"${
         heat ? ` style="--heat:${heat}%"` : ''
-      }><title>${esc(name)}</title>${shapePath}${text}${marksText}</g>`;
+      }><title>${esc(name)}</title>${open ? `<path class="pr-halo" d="${d}"></path>` : ''}${shapePath}${text}${marksText}</g>`;
   });
   // обрана кімната — останньою, щоб її рамку не перекрили сусіди
   rooms.sort((a, b) => a.includes(' pr-open"') - b.includes(' pr-open"'));
@@ -514,7 +514,7 @@ function signalText(m) {
 
 /**
  * Плитка кімнати на тепловій карті. Колір плитки — частка від найвищої оцінки (--heat),
- * найгарячіша світиться жовтим, перевірена без сигналів темна, «привид тут» блакитна.
+ * найгарячіша місячно-біла, перевірена без сигналів темна, «привид тут» блакитна.
  * Відкриті відмітки малюються окремим елементом на всю ширину сітки відразу після плитки.
  */
 function roomItem(ctx, room, score, topScore) {

@@ -1,5 +1,5 @@
-phasmo-wall-800.woff and phasmo-sans-400.woff are modified versions (subsets: Latin and Cyrillic,
-fewer weights, standard instead of Bulgarian Cyrillic letterforms, WOFF) of Sofia Sans Extra Condensed and Sofia Sans Semi Condensed.
+phasmo-sans-400.woff is a modified version (subset: Latin and Cyrillic,
+fewer weights, standard instead of Bulgarian Cyrillic letterforms, WOFF) of Sofia Sans Semi Condensed.
 
 Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
 

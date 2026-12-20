@@ -15,7 +15,7 @@ import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTION
 import { $, esc, createAfterPress, keepFocus } from './dom.js';
 import { createWakeLock } from './wakelock.js';
 import { evidenceIcon, glyph } from './icons.js';
-import { bindWall, renderWall } from './wall.js';
+import { renderWall } from './wall.js';
 import { showToast, bindToast } from './toast.js';
 import {
   BEHAVIOR_LABELS,
@@ -45,8 +45,6 @@ let renderWaiting = false; // зміна з поля вводу вже в ста
 //   before   — глузд, який діяв до непридатного або недописаного числа.
 const CLEAN_SANITY = { rejected: null, lower: null, typing: false, before: null };
 let sanityInput = CLEAN_SANITY;
-
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Контекст для модулів вкладок: state читається через геттер, бо «Нове» замінює об'єкт.
 const ctx = {
@@ -132,7 +130,6 @@ async function init() {
   bindToast();
   for (const type of ['input', 'change']) $('observations').addEventListener(type, onObservationInput);
   bindDifficulty();
-  bindWall();
   bindRoomView(ctx);
   bindScenarioView(ctx);
   $('loading').hidden = true;
@@ -329,7 +326,7 @@ function draw() {
   renderObservations(ignoredObservations);
   $('count').textContent = String(remaining.length);
   $('count-of').textContent = `з ${data.ghosts.length}`;
-  renderWall(data.ghosts, remaining, lang, reduceMotion());
+  renderWall(data.ghosts, remaining, lang);
   renderSuggestion(remaining, n, lang);
   const asTable = state.ghostView === 'table';
   for (const b of document.querySelectorAll('[data-action="ghost-view"]')) {
@@ -378,10 +375,10 @@ function renderEvidence(n, lang) {
   $('evidence').innerHTML = data.evidence
     .map((e) => {
       const st = state.evidence[e.id];
-      const mark = st === 'found' ? glyph('check', 18) : st === 'excluded' ? glyph('cross', 18) : '';
+      const inside = st === 'found' ? glyph('check', 22) : st === 'excluded' ? glyph('cross', 20) : evidenceIcon(e.id, 25);
       return `<button type="button" class="key key-${st} ev-${st}" data-action="evidence" data-id="${e.id}" style="--ev:${esc(e.color)}"
         title="${esc(e.tool)}" aria-label="${esc(nameOf(e, lang))}: ${EVIDENCE_STATE_LABELS[st]}">
-        <span class="key-icon">${evidenceIcon(e.id, 28)}</span><span class="key-name">${esc(shortOf(e, lang))}</span><span class="key-mark">${mark}</span>
+        <span class="key-icon">${inside}</span><span class="key-name">${esc(shortOf(e, lang))}</span>
       </button>`;
     })
     .join('');
@@ -520,18 +517,21 @@ function renderSuggestion(remaining, n, lang) {
     .map((t) => `${esc(shortOf(data.evidenceById.get(t.evidence), lang))} (${t.ifFound} або ${t.ifNotFound})`)
     .join(', ');
   box.innerHTML = `
-    <div class="sugg-title">Перевір далі: <strong>${esc(nameOf(e, lang))}</strong></div>
-    <div class="sugg-how">${esc(e.howTo)}</div>
-    <div class="split" style="--yes:${best.ifFound};--no:${best.ifNotFound}">
-      <span class="split-yes">є: лишиться ${best.ifFound}</span> <span class="split-no">немає: лишиться ${best.ifNotFound}</span>
+    <div class="sugg-next" style="--ev:${esc(e.color)}">
+      <span class="sugg-icon">${evidenceIcon(e.id, 40)}</span>
+      <div>
+        <div class="sugg-title">Перевір далі: ${esc(nameOf(e, lang))}</div>
+        <div class="sugg-split">Якщо є, лишиться <b>${best.ifFound}</b>. Якщо немає, лишиться <b>${best.ifNotFound}</b>.</div>
+      </div>
     </div>
+    <div class="sugg-how">${esc(e.howTo)}</div>
     ${alt ? `<div class="sugg-alt">Або перевір ${alt}</div>` : ''}
     ${testsHtml}`;
 }
 
 /**
  * Таблиця «привиди × докази»: рядок на привида, стовпчик на доказ.
- * Кружок — доказ є в привида (колір доказу; жовтий — знайдено), зірка — гарантований, пунктир — фальшивий (Мімік).
+ * Кружок — доказ є в привида (колір доказу; місячно-білий — знайдено), зірка — гарантований, пунктир — фальшивий (Мімік).
  */
 function ghostTable(remaining, n, lang) {
   if (!remaining.length) return '';
