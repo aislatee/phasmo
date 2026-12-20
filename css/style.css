@@ -579,7 +579,8 @@ main { max-width: var(--content); margin: 0 auto; padding: 0 var(--gutter); }
 .pr-corridor path, .pr-corridor:hover path { fill: #3b3a3d; stroke: var(--ground); }
 .plan .pr-corridor text { fill: #bab8bd; font-family: var(--sans); font-weight: 400; }
 .plan .pr-closed .pr-marks { opacity: 1; text-decoration: none; }
-.plan .pr-stairs { fill: none; stroke: var(--muted); stroke-opacity: 0.55; stroke-width: 0.07; pointer-events: none; }
+.plan .pr-stairs { fill: none; stroke: var(--ivory); stroke-opacity: 0.6; stroke-width: 0.07; pointer-events: none; }
+.plan .pr-stairs-dark { stroke: var(--ink); stroke-opacity: 0.7; } /* на світлих кімнатах: .pr-hot і .pr-pinned */
 .plan .pr-door { fill: var(--ivory); font-family: var(--serif); font-weight: 600; }
 
 /* Панель відміток унизу екрана: карта лишається видимою над нею */

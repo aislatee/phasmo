@@ -335,10 +335,12 @@ const PAD = 0.3; // поле навколо плану, у клітинках
 function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
   const { state } = ctx;
   const byName = new Map(floor.rooms.map((r) => [r.name, r]));
+  const lightRooms = new Set(); // кімнати світлого кольору: сходи на них малюємо темними
   const rooms = shape.rooms.map(({ name, d, label }) => {
     const room = byName.get(name);
     const m = marksOf(state, room.id);
     const { look, heat } = roomLook(m, scoreById.get(room.id), topScore);
+    if (look === 'hot' || look === 'pinned') lightRooms.add(name);
     const marks = [m.pinned && '📍', m.temp && '❄', m.emf && `ЕМП${m.emf}`, m.activity && `✋${m.activity}`, m.events && `👁${m.events}`, m.checked && '✓']
       .filter(Boolean)
       .join(' ');
@@ -373,12 +375,18 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
 
   const stairs = shape.stairs
     .map(([x, y, w, h]) => {
-      const steps = [];
+      let light = '';
+      let dark = '';
       const along = h >= w;
       for (let i = 0.5; i < (along ? h : w); i += 0.5) {
-        steps.push(along ? `M${x + 0.2} ${y + i}h${w - 0.4}` : `M${x + i} ${y + 0.2}v${h - 0.4}`);
+        const step = along ? `M${x + 0.2} ${y + i}h${w - 0.4}` : `M${x + i} ${y + 0.2}v${h - 0.4}`;
+        // Риска між двома кімнатами лежить на темній стіні, тому темною буває лише та, що вся в одній світлій кімнаті.
+        const roomAt = (n) => shape.cells.get(along ? `${x},${y + n}` : `${x + n},${y}`);
+        const under = roomAt(Math.floor(i));
+        if (lightRooms.has(under) && roomAt(Math.ceil(i) - 1) === under) dark += step;
+        else light += step;
       }
-      return `<path class="pr-stairs" d="${steps.join('')}"></path>`;
+      return (light && `<path class="pr-stairs" d="${light}"></path>`) + (dark && `<path class="pr-stairs pr-stairs-dark" d="${dark}"></path>`);
     })
     .join('');
 

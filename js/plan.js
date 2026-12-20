@@ -76,7 +76,7 @@ export function labelBox(cellSet) {
 }
 
 /**
- * Поверх для малювання: { x, y, w, h, rooms: [{ name, d, label }], stairs, entrance }.
+ * Поверх для малювання: { x, y, w, h, rooms: [{ name, d, label }], cells, stairs, entrance }; cells — яка кімната в клітинці «x,y».
  * names — які кімнати показати (для Restricted-варіантів); поле обрізається під них.
  */
 export function buildFloor(floorPlan, names) {
@@ -118,6 +118,7 @@ export function buildFloor(floorPlan, names) {
   return {
     ...box,
     rooms: [...byRoom].map(([name, set]) => ({ name, d: outline(set), label: labelOf(set) })),
+    cells,
     stairs,
     entrance: floorPlan.entrance ? doorAt(...floorPlan.entrance) : null,
   };
