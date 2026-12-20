@@ -16,6 +16,15 @@ export function browserStorage() {
   }
 }
 
+/** Мова зі збереженого стану. Потрібна ще до завантаження даних: для «Завантаження…» і помилок. */
+export function savedLang(storage) {
+  try {
+    return JSON.parse(storage.getItem(STORAGE_KEY)).lang === 'en' ? 'en' : 'uk';
+  } catch {
+    return 'uk';
+  }
+}
+
 /**
  * previous — стан, з якого переносяться налаштування, що не залежать від конкретного
  * розслідування: складність, мова, вкладка, «не вимикати екран», обрана карта, ваги кімнат.

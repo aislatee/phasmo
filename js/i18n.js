@@ -1,4 +1,28 @@
-// Тексти інтерфейсу (українською) і назви з даних з перемикачем укр/англ.
+// Мова сторінки: переклад текстів, назви з даних, причини й поради словами.
+
+import { EN } from './en.js';
+
+let current = 'uk';
+let dataTexts = {}; // переклади текстів із data/*.json, див. data/en.json
+
+/** Мова всіх наступних t(). Сторінка задає її перед малюванням. */
+export function setLang(lang) {
+  current = lang === 'en' ? 'en' : 'uk';
+}
+
+export function setDataTexts(texts) {
+  dataTexts = texts;
+}
+
+/**
+ * Український рядок мовою сторінки: t('з {total}', { total: 30 }) → «з 30» або «of 30».
+ * Ключ перекладу — сам рядок. Немає перекладу — лишається українською. Мітки, яких немає в params
+ * (назви привидів і доказів), не чіпає: їх вставляє withNames.
+ */
+export function t(text, params = {}) {
+  const found = current === 'en' ? (EN[text] ?? dataTexts[text] ?? text) : text;
+  return found.replace(/\{(\w+)\}/g, (mark, key) => (Object.hasOwn(params, key) ? params[key] : mark));
+}
 
 export const BEHAVIOR_LABELS = {
   fast: 'Одразу швидкий, без поступового розгону',
@@ -30,18 +54,18 @@ export function shortOf(evidence, lang) {
 export function pluralEvidence(n) {
   const mod10 = n % 10;
   const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'доказ';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'докази';
-  return 'доказів';
+  if (mod10 === 1 && mod100 !== 11) return t('доказ');
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return t('докази');
+  return t('доказів');
 }
 
 /** 1 привид, 2 привиди, 5 привидів */
 export function pluralGhosts(n) {
   const mod10 = n % 10;
   const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'привид';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'привиди';
-  return 'привидів';
+  if (mod10 === 1 && mod100 !== 11) return t('привид');
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return t('привиди');
+  return t('привидів');
 }
 
 /**
@@ -52,47 +76,47 @@ export function temperatureHint(difficulty) {
   const on = difficulty?.fuseOnAtStart;
   const main =
     on === true
-      ? 'Щиток на початку ввімкнено, тож у приміщеннях 20 °C. Шукай кімнату, де помітно менше, ніж в інших.'
+      ? t('Щиток на початку ввімкнено, тож у приміщеннях 20 °C. Шукай кімнату, де помітно менше, ніж в інших.')
       : on === false
-        ? 'Щиток на початку вимкнено, тож прохолодно всюди (5–16 °C, залежно від погоди). Увімкни його: звичайні кімнати почнуть грітися, а кімната привида — ні.'
-        : 'Шукай кімнату, холоднішу за інші. Зі ввімкненим щитком звичайні кімнати прогріваються до 20 °C.';
-  return `${main} Термометр I рівня повільний: постій у кімнаті 15–20 с.`;
+        ? t('Щиток на початку вимкнено, тож прохолодно всюди (5–16 °C, залежно від погоди). Увімкни його: звичайні кімнати почнуть грітися, а кімната привида — ні.')
+        : t('Шукай кімнату, холоднішу за інші. Зі ввімкненим щитком звичайні кімнати прогріваються до 20 °C.');
+  return `${main} ${t('Термометр I рівня повільний: постій у кімнаті 15–20 с.')}`;
 }
 
 /** Людський текст причини, чому привида виключено. */
 export function formatReason(reason, evidenceById, lang) {
-  const ev = (id) => `«${shortOf(evidenceById.get(id), lang)}»`;
+  const ev = (id) => t('«{name}»', { name: shortOf(evidenceById.get(id), lang) });
   switch (reason.code) {
     case 'struck':
-      return 'викреслено вручну';
+      return t('викреслено вручну');
     case 'notInEvidence':
-      return `не має доказу ${ev(reason.evidence)}`;
+      return t('не має доказу {ev}', { ev: ev(reason.evidence) });
     case 'fakeAlwaysShown':
-      return `завжди показує ${ev(reason.evidence)}, а його відмічено як «немає»`;
+      return t('завжди показує {ev}, а його відмічено як «немає»', { ev: ev(reason.evidence) });
     case 'forcedAlwaysShown':
-      return `на цій складності завжди показує ${ev(reason.evidence)}, а його відмічено як «немає»`;
+      return t('на цій складності завжди показує {ev}, а його відмічено як «немає»', { ev: ev(reason.evidence) });
     case 'tooManyEvidence':
-      return `не може показати таку комбінацію, коли дає ${reason.evidenceCount} ${pluralEvidence(reason.evidenceCount)}`;
+      return t('не може показати таку комбінацію, коли дає {n} {word}', { n: reason.evidenceCount, word: pluralEvidence(reason.evidenceCount) });
     case 'tooFewEvidence':
-      return `відмічено «немає» для його доказу: ${reason.evidence.map(ev).join(', ')}`;
+      return t('відмічено «немає» для його доказу: {list}', { list: reason.evidence.map(ev).join(', ') });
     case 'behavior':
-      return `не поводиться так: ${BEHAVIOR_LABELS[reason.filter].toLowerCase()}`;
+      return t('не поводиться так: {what}', { what: t(BEHAVIOR_LABELS[reason.filter]).toLowerCase() });
     case 'huntSanity':
       return reason.limit >= 100
-        ? `не може полювати при глузді ${reason.value}%`
-        : `полює лише при глузді до ${reason.limit}%, а полювання почалось при ${reason.value}%`;
+        ? t('не може полювати при глузді {value}%', reason)
+        : t('полює лише при глузді до {limit}%, а полювання почалось при {value}%', reason);
     case 'incense':
-      return `після пахощів не полює раніше ніж через ${seconds(reason.limit)}, а полювання почалось через ${seconds(reason.value)}`;
+      return t('після пахощів не полює раніше ніж через {limit}, а полювання почалось через {value}', { limit: seconds(reason.limit), value: seconds(reason.value) });
     case 'cooldown':
-      return `між полюваннями чекає щонайменше ${seconds(reason.limit)}, а нове почалось через ${seconds(reason.value)}`;
+      return t('між полюваннями чекає щонайменше {limit}, а нове почалось через {value}', { limit: seconds(reason.limit), value: seconds(reason.value) });
     default:
       return reason.code;
   }
 }
 
-/** 75 → «1:15», 20 → «20 с» */
+/** 75 → «1:15», 20 → «20 с» або «20 s» */
 export function seconds(s) {
-  if (s < 60) return `${s} с`;
+  if (s < 60) return t('{s} с', { s });
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -109,27 +133,27 @@ const TEST_TITLES = {
 export function formatBehaviorTest(test, lang) {
   const names = (ghosts) => ghosts.map((g) => nameOf(g, lang)).join(', ');
   const largest = test.groups.reduce((a, b) => (b.ghosts.length > a.ghosts.length ? b : a));
-  const list = (g) => (g === largest && g.ghosts.length > 3 ? `решта (${g.ghosts.length})` : names(g.ghosts));
+  const list = (g) => (g === largest && g.ghosts.length > 3 ? t('решта ({n})', { n: g.ghosts.length }) : names(g.ghosts));
 
   if (test.id === 'incense' || test.id === 'cooldown') {
-    const lead = test.id === 'incense' ? 'полюють не раніше ніж через' : 'нове полювання не раніше ніж через';
+    const lead = test.id === 'incense' ? t('полюють не раніше ніж через') : t('нове полювання не раніше ніж через');
     return {
-      title: TEST_TITLES[test.id],
+      title: t(TEST_TITLES[test.id]),
       detail: `${lead}: ${test.groups.map((g) => `${seconds(g.value)} — ${list(g)}`).join('; ')}`,
     };
   }
   // двійкові перевірки: група 1 — «так можуть», група 0 — «не можуть»; показуємо меншу
   const yes = test.groups.find((g) => g.value === 1)?.ghosts ?? [];
   const no = test.groups.find((g) => g.value === 0)?.ghosts ?? [];
-  const title = TEST_TITLES[test.id] ?? BEHAVIOR_LABELS[test.id];
+  const title = t(TEST_TITLES[test.id] ?? BEHAVIOR_LABELS[test.id]);
   if (test.id === 'huntSanity') {
     return {
       title,
-      detail: yes.length <= no.length ? `вище 50% полюють лише ${names(yes)}` : `вище 50% не полюють ${names(no)}`,
+      detail: yes.length <= no.length ? t('вище 50% полюють лише {names}', { names: names(yes) }) : t('вище 50% не полюють {names}', { names: names(no) }),
     };
   }
   return {
     title,
-    detail: yes.length <= no.length ? `так може лише ${names(yes)}` : `так можуть усі, крім ${names(no)}`,
+    detail: yes.length <= no.length ? t('так може лише {names}', { names: names(yes) }) : t('так можуть усі, крім {names}', { names: names(no) }),
   };
 }

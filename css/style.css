@@ -324,7 +324,7 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 .tip-unsure { color: var(--marker); }
 
 .excluded-wrap { margin-top: 14px; }
-:is(.excluded-wrap, .weights) summary {
+:is(.excluded-wrap, .fold) summary {
   min-height: var(--tap);
   display: flex;
   align-items: center;
@@ -335,9 +335,9 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
   list-style: none;
   border-radius: var(--r);
 }
-:is(.excluded-wrap, .weights) summary::-webkit-details-marker { display: none; }
-:is(.excluded-wrap, .weights) summary::after { content: ''; width: 7px; height: 7px; border: solid var(--haze); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-:is(.excluded-wrap, .weights)[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+:is(.excluded-wrap, .fold) summary::-webkit-details-marker { display: none; }
+:is(.excluded-wrap, .fold) summary::after { content: ''; width: 7px; height: 7px; border: solid var(--haze); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+:is(.excluded-wrap, .fold)[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .ghost-list-excluded .ghost-name { color: var(--haze); text-decoration: line-through; text-decoration-color: var(--brick); text-decoration-thickness: 2px; }
 
 /* Таблиця */
@@ -467,6 +467,12 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 .room-open { outline: 2px solid var(--paper); outline-offset: 1px; }
 .room-controls { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 0 16px; }
 .rc-title { grid-column: 1 / -1; font-weight: 700; font-size: 1.1875rem; }
+
+.cursed-list { display: grid; gap: 14px; margin: 10px 0 18px; padding: 0; list-style: none; }
+.cursed-list li { max-width: 62ch; }
+.cursed-name { font-weight: 600; color: var(--haze); line-height: 1.2; }
+.cursed-place { font-weight: 700; font-size: 1.1875rem; line-height: 1.25; }
+.cursed-list .hint { margin: 2px 0 0; }
 
 .weights-grid { display: grid; gap: 4px; margin: 8px 0 16px; max-width: 420px; }
 .weight { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

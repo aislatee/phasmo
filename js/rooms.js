@@ -143,3 +143,19 @@ export function effectiveWeights(defaults, overrides) {
   }
   return result;
 }
+
+/**
+ * Де на карті лежать прокляті предмети: [{ item, room, floor, text, needsVerification }] у порядку cursed.items.
+ * Закритий варіант без власних місць бере місця основної карти. Кімната, якої у варіанті немає, — під сумнівом.
+ */
+export function cursedPlaces(cursed, maps, mapId) {
+  const map = maps.find((m) => m.id === mapId);
+  const base = maps.find((m) => m.id === (map.parent ?? map.id));
+  const places = cursed.places[map.id] ?? cursed.places[base.id];
+  return cursed.items.map((item) => {
+    const place = places[item.id];
+    const { room, text, needsVerification = false } = typeof place === 'string' ? { room: place } : place;
+    const closed = Boolean(room && map.onlyRooms && !map.onlyRooms.includes(room));
+    return { item, room, floor: base.floors.find((f) => f.rooms.includes(room))?.name, text, needsVerification: needsVerification || closed };
+  });
+}

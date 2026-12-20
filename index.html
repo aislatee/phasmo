@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121116">
   <meta name="color-scheme" content="dark">
-  <title>Помічник розслідування</title>
+  <title data-i18n>Помічник розслідування</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/phasmo-sans-400.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=44">
+  <link rel="stylesheet" href="css/style.css?v=45">
   <!--
     Версія в адресах модулів: після оновлення браузер не змішає нові й старі файли зі свого кешу.
     Змінюєш JS або CSS — підніми v тут і CACHE_VERSION у sw.js (тест перевіряє, що вони однакові).
@@ -18,20 +18,21 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/app.js": "./js/app.js?v=44",
-      "./js/dom.js": "./js/dom.js?v=44",
-      "./js/filter.js": "./js/filter.js?v=44",
-      "./js/i18n.js": "./js/i18n.js?v=44",
-      "./js/icons.js": "./js/icons.js?v=44",
-      "./js/toast.js": "./js/toast.js?v=44",
-      "./js/plan.js": "./js/plan.js?v=44",
-      "./js/room-view.js": "./js/room-view.js?v=44",
-      "./js/rooms.js": "./js/rooms.js?v=44",
-      "./js/scenario-view.js": "./js/scenario-view.js?v=44",
-      "./js/state.js": "./js/state.js?v=44",
-      "./js/timers.js": "./js/timers.js?v=44",
-      "./js/wakelock.js": "./js/wakelock.js?v=44",
-      "./js/wall.js": "./js/wall.js?v=44"
+      "./js/app.js": "./js/app.js?v=45",
+      "./js/dom.js": "./js/dom.js?v=45",
+      "./js/en.js": "./js/en.js?v=45",
+      "./js/filter.js": "./js/filter.js?v=45",
+      "./js/i18n.js": "./js/i18n.js?v=45",
+      "./js/icons.js": "./js/icons.js?v=45",
+      "./js/toast.js": "./js/toast.js?v=45",
+      "./js/plan.js": "./js/plan.js?v=45",
+      "./js/room-view.js": "./js/room-view.js?v=45",
+      "./js/rooms.js": "./js/rooms.js?v=45",
+      "./js/scenario-view.js": "./js/scenario-view.js?v=45",
+      "./js/state.js": "./js/state.js?v=45",
+      "./js/timers.js": "./js/timers.js?v=45",
+      "./js/wakelock.js": "./js/wakelock.js?v=45",
+      "./js/wall.js": "./js/wall.js?v=45"
     }
   }
   </script>
@@ -44,7 +45,11 @@
         if (!box || (app && !app.hidden)) return;
         document.getElementById('loading').hidden = true;
         box.hidden = false;
-        box.textContent = 'Сторінка не завантажилась до кінця. Онови її (потягни вниз або Ctrl+F5).';
+        var english = false;
+        try { english = JSON.parse(localStorage.getItem('phasmo-helper:v1')).lang === 'en'; } catch (e) { /* немає збереженої мови */ }
+        box.textContent = english
+          ? 'The page did not load completely. Reload it (pull down or press Ctrl+F5).'
+          : 'Сторінка не завантажилась до кінця. Онови її (потягни вниз або Ctrl+F5).';
       }
       window.addEventListener('error', function (e) {
         if (e.error instanceof SyntaxError || /module|import/i.test(e.message || '')) fail();
@@ -52,33 +57,33 @@
       window.addEventListener('load', function () { setTimeout(fail, 10000); });
     })();
   </script>
-  <script type="module" src="./js/app.js?v=44"></script>
+  <script type="module" src="./js/app.js?v=45"></script>
 </head>
 <body>
   <header id="topbar" class="topbar">
-    <h1 class="sr-only">Розслідування</h1>
+    <h1 class="sr-only" data-i18n>Розслідування</h1>
     <details id="difficulty-wrap" class="difficulty" hidden>
       <summary aria-describedby="difficulty-count">
         <span id="difficulty-name" class="difficulty-name"></span>
         <span id="difficulty-count" class="difficulty-count"></span>
       </summary>
       <div class="difficulty-panel">
-        <div id="difficulty" class="options" role="group" aria-label="Складність"></div>
-        <div id="custom-count" class="options options-count" role="group" aria-label="Скільки доказів дає привид" hidden></div>
+        <div id="difficulty" class="options" role="group" aria-label="Складність" data-i18n></div>
+        <div id="custom-count" class="options options-count" role="group" aria-label="Скільки доказів дає привид" hidden data-i18n></div>
         <p id="difficulty-hint" class="hint"></p>
       </div>
     </details>
-    <nav id="tabs" class="tabs" aria-label="Розділи" hidden>
-      <button type="button" class="tab" data-action="tab" data-id="ghost" aria-pressed="true">Привид</button>
-      <button type="button" class="tab" data-action="tab" data-id="room" aria-pressed="false">Кімната</button>
-      <button type="button" class="tab" data-action="tab" data-id="scenario" aria-pressed="false">Сценарій</button>
+    <nav id="tabs" class="tabs" aria-label="Розділи" hidden data-i18n>
+      <button type="button" class="tab" data-action="tab" data-id="ghost" aria-pressed="true" data-i18n>Привид</button>
+      <button type="button" class="tab" data-action="tab" data-id="room" aria-pressed="false" data-i18n>Кімната</button>
+      <button type="button" class="tab" data-action="tab" data-id="scenario" aria-pressed="false" data-i18n>Сценарій</button>
     </nav>
     <div class="topbar-actions">
-      <button id="wake-toggle" class="tool" type="button" aria-pressed="false" title="Не вимикати екран" aria-label="Не вимикати екран" hidden>
+      <button id="wake-toggle" class="tool" type="button" aria-pressed="false" title="Не вимикати екран" aria-label="Не вимикати екран" hidden data-i18n>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
       </button>
-      <button id="lang-toggle" class="tool" type="button" title="Мова назв привидів і доказів">УКР</button>
-      <button id="reset" class="tool" type="button" title="Почати нове розслідування">Нове</button>
+      <button id="lang-toggle" class="tool" type="button" title="Мова сторінки" data-i18n>УКР</button>
+      <button id="reset" class="tool" type="button" title="Почати нове розслідування" data-i18n>Нове</button>
     </div>
     <div id="timer-strip" class="timer-strip" hidden></div>
   </header>
@@ -88,13 +93,13 @@
       <div class="lead">
         <div class="journal">
           <section aria-labelledby="h-evidence">
-            <h2 id="h-evidence" class="sr-only">Докази</h2>
+            <h2 id="h-evidence" class="sr-only" data-i18n>Докази</h2>
             <div id="evidence" class="keys"></div>
           </section>
           <section id="wall-box" class="wall-box" aria-labelledby="h-wall">
-            <h2 id="h-wall" class="sr-only">Хто ще можливий</h2>
+            <h2 id="h-wall" class="sr-only" data-i18n>Хто ще можливий</h2>
             <ul id="wall" class="wall"></ul>
-            <p class="tally">Можливих <span id="count" class="tally-count"></span> <span id="count-of"></span></p>
+            <p class="tally"><span data-i18n>Можливих</span> <span id="count" class="tally-count"></span> <span id="count-of"></span></p>
           </section>
           <p id="evidence-note" class="note journal-note" hidden></p>
         </div>
@@ -103,19 +108,19 @@
 
       <div class="rest">
         <section aria-labelledby="h-behavior">
-          <h2 id="h-behavior">Поведінка</h2>
-          <p class="hint">Відмічай лише те, що точно бачив.</p>
+          <h2 id="h-behavior" data-i18n>Поведінка</h2>
+          <p class="hint" data-i18n>Відмічай лише те, що точно бачив.</p>
           <div id="behavior" class="toggles"></div>
-          <h3>Під час полювань</h3>
+          <h3 data-i18n>Під час полювань</h3>
           <div id="observations" class="observations"></div>
         </section>
 
         <section aria-labelledby="h-ghosts">
           <div class="section-head">
-            <h2 id="h-ghosts">Привиди</h2>
-            <div class="switch" role="group" aria-label="Вигляд списку">
-              <button type="button" data-action="ghost-view" data-id="list" aria-pressed="true">Список</button>
-              <button type="button" data-action="ghost-view" data-id="table" aria-pressed="false">Таблиця</button>
+            <h2 id="h-ghosts" data-i18n>Привиди</h2>
+            <div class="switch" role="group" aria-label="Вигляд списку" data-i18n>
+              <button type="button" data-action="ghost-view" data-id="list" aria-pressed="true" data-i18n>Список</button>
+              <button type="button" data-action="ghost-view" data-id="table" aria-pressed="false" data-i18n>Таблиця</button>
             </div>
           </div>
           <ul id="ghosts" class="ghost-list"></ul>
@@ -131,8 +136,8 @@
     <div id="tab-room" class="page" hidden>
       <div class="lead">
         <section aria-labelledby="h-map">
-          <h2 id="h-map" class="sr-only">Карта</h2>
-          <select id="map-select" class="map-select" aria-label="Карта"></select>
+          <h2 id="h-map" class="sr-only" data-i18n>Карта</h2>
+          <select id="map-select" class="map-select" aria-label="Карта" data-i18n></select>
           <p id="map-note" class="note"></p>
         </section>
         <div id="room-lead" class="room-lead" hidden>
@@ -144,27 +149,33 @@
       </div>
 
       <div class="rest">
+        <details id="cursed-wrap" class="fold" hidden>
+          <summary data-i18n>Прокляті предмети</summary>
+          <p class="hint" data-i18n>У контракті зазвичай один із них, який саме — випадково. На складності «Божевілля» їх немає.</p>
+          <ul id="cursed" class="cursed-list"></ul>
+        </details>
+
         <section id="room-panel" aria-labelledby="h-rooms" hidden>
           <div class="section-head">
-            <h2 id="h-rooms">Кімнати</h2>
-            <div class="switch" role="group" aria-label="Вигляд кімнат">
-              <button type="button" data-action="room-view" data-id="plan" aria-pressed="true">План</button>
-              <button type="button" data-action="room-view" data-id="tiles" aria-pressed="false">Плитки</button>
+            <h2 id="h-rooms" data-i18n>Кімнати</h2>
+            <div class="switch" role="group" aria-label="Вигляд кімнат" data-i18n>
+              <button type="button" data-action="room-view" data-id="plan" aria-pressed="true" data-i18n>План</button>
+              <button type="button" data-action="room-view" data-id="tiles" aria-pressed="false" data-i18n>Плитки</button>
             </div>
           </div>
           <div id="plan-bar" class="plan-bar">
-            <span class="hint">Натисни на кімнату, де ти зараз.</span>
-            <button type="button" class="btn btn-square" data-action="room-zoom" data-id="out" aria-label="Зменшити план">−</button>
-            <button type="button" class="btn btn-square" data-action="room-zoom" data-id="in" aria-label="Збільшити план">+</button>
+            <span class="hint" data-i18n>Натисни на кімнату, де ти зараз.</span>
+            <button type="button" class="btn btn-square" data-action="room-zoom" data-id="out" aria-label="Зменшити план" data-i18n>−</button>
+            <button type="button" class="btn btn-square" data-action="room-zoom" data-id="in" aria-label="Збільшити план" data-i18n>+</button>
           </div>
           <div id="room-floors"></div>
           <p id="room-hidden-note" class="hint"></p>
         </section>
 
-        <details id="weights-wrap" class="weights">
-          <summary>Ваги оцінки кімнат</summary>
+        <details id="weights-wrap" class="fold weights">
+          <summary data-i18n>Ваги оцінки кімнат</summary>
           <div id="weights" class="weights-grid"></div>
-          <button id="weights-reset" type="button" class="btn">Скинути ваги</button>
+          <button id="weights-reset" type="button" class="btn" data-i18n>Скинути ваги</button>
         </details>
       </div>
     </div>
@@ -172,7 +183,7 @@
     <div id="tab-scenario" class="page" hidden>
       <div class="lead">
         <section id="timers-panel" aria-labelledby="h-timers">
-          <h2 id="h-timers">Таймери</h2>
+          <h2 id="h-timers" data-i18n>Таймери</h2>
           <div id="timers" class="timers"></div>
         </section>
       </div>
@@ -180,16 +191,16 @@
       <div class="rest">
         <section aria-labelledby="h-scenario">
           <div class="section-head">
-            <h2 id="h-scenario">Сценарій</h2>
+            <h2 id="h-scenario" data-i18n>Сценарій</h2>
             <span id="scenario-count" class="section-count"></span>
           </div>
-          <p class="hint">Натисни на крок, щоб побачити підказку.</p>
+          <p class="hint" data-i18n>Натисни на крок, щоб побачити підказку.</p>
           <div id="scenario"></div>
         </section>
 
         <section aria-labelledby="h-notes">
-          <h2 id="h-notes">Нотатки</h2>
-          <textarea id="notes" class="notes" rows="5" maxlength="20000" aria-labelledby="h-notes" placeholder="Ім'я привида, що бачив, де, о котрій…"></textarea>
+          <h2 id="h-notes" data-i18n>Нотатки</h2>
+          <textarea id="notes" class="notes" rows="5" maxlength="20000" aria-labelledby="h-notes" placeholder="Ім'я привида, що бачив, де, о котрій…" data-i18n></textarea>
         </section>
       </div>
     </div>
@@ -198,21 +209,21 @@
   <div id="hunt-overlay" class="hunt" hidden tabindex="-1" role="dialog" aria-labelledby="ho-phase">
     <div id="ho-progress" class="hunt-level" aria-hidden="true"></div>
     <div class="hunt-inner">
-      <div id="ho-phase" class="hunt-phase">Полювання</div>
+      <div id="ho-phase" class="hunt-phase" data-i18n>Полювання</div>
       <div id="ho-time" class="hunt-time" aria-live="off">0:00</div>
       <div id="ho-sub" class="hunt-sub"></div>
-      <p class="hunt-hint">Мовчи й вимкни електроніку в руках: привид чує голос до 9 м і помічає увімкнене обладнання до 7,5 м.</p>
+      <p class="hunt-hint" data-i18n>Мовчи й вимкни електроніку в руках: привид чує голос до 9 м і помічає увімкнене обладнання до 7,5 м.</p>
       <div class="hunt-actions">
-        <button type="button" class="hunt-end" data-action="hunt-end">Закінчилось, почати паузу</button>
-        <button type="button" data-action="hunt-hide">Згорнути</button>
-        <button type="button" data-action="timer-stop" data-id="hunt">Скасувати</button>
+        <button type="button" class="hunt-end" data-action="hunt-end" data-i18n>Закінчилось, почати паузу</button>
+        <button type="button" data-action="hunt-hide" data-i18n>Згорнути</button>
+        <button type="button" data-action="timer-stop" data-id="hunt" data-i18n>Скасувати</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <p id="loading" class="status">Завантаження даних…</p>
+  <p id="loading" class="status" data-i18n>Завантаження даних…</p>
   <p id="load-error" class="status status-error" hidden></p>
 
   <footer class="footer">

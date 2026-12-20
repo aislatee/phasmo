@@ -3,7 +3,7 @@
 import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase, isHuntForgotten } from './timers.js';
 import { $, esc } from './dom.js';
 import { mergeHuntTime } from './filter.js';
-import { seconds, withNames } from './i18n.js';
+import { seconds, t, withNames } from './i18n.js';
 import { glyph } from './icons.js';
 
 const LINK_LABELS = { ghost: 'Привид', room: 'Кімната', timers: 'Таймери' };
@@ -29,11 +29,11 @@ export function bindScenarioView(ctx) {
   });
 }
 
-/** Вставляє в тексти з даних назви привидів і доказів обраною мовою. */
+/** Текст із даних мовою сторінки, з назвами привидів і доказів. */
 const namer =
   ({ state, data }) =>
   (text) =>
-    withNames(text, data.namedById, state.lang);
+    withNames(t(text), data.namedById, state.lang);
 
 function specs(ctx) {
   const { state, data } = ctx;
@@ -42,7 +42,7 @@ function specs(ctx) {
   const named = namer(ctx);
   return data.timers.map((def) => {
     const spec = timerSpec(def, { difficulty, mapSize });
-    return { ...spec, hint: named(spec.hint), markers: spec.markers.map((m) => ({ ...m, text: named(m.text) })) };
+    return { ...spec, title: t(spec.title), note: spec.note && t(spec.note), hint: named(spec.hint), markers: spec.markers.map((m) => ({ ...m, text: named(m.text) })) };
   });
 }
 
@@ -125,7 +125,7 @@ export function renderScenario(ctx) {
     .join('');
 
   const progress = scenarioProgress(data.phases, state.scenario);
-  $('scenario-count').textContent = `${progress.done} з ${progress.total}`;
+  $('scenario-count').textContent = t('{done} з {total}', progress);
   const done = new Set(state.scenario);
   const named = namer(ctx);
   $('scenario').innerHTML = data.phases
@@ -133,7 +133,7 @@ export function renderScenario(ctx) {
       const p = progress.byPhase[i];
       const current = progress.current === phase.id;
       return `<div class="phase${current ? ' phase-current' : ''}${p.done === p.total ? ' phase-done' : ''}">
-        <h3 class="phase-title"><span>${i + 1}. ${esc(phase.title)}</span> <span class="phase-count">${p.done} з ${p.total}</span></h3>
+        <h3 class="phase-title"><span>${i + 1}. ${esc(t(phase.title))}</span> <span class="phase-count">${t('{done} з {total}', p)}</span></h3>
         <ul class="steps">${phase.steps.map((s) => stepItem({ ...s, text: named(s.text), tip: s.tip && named(s.tip) }, done.has(s.id))).join('')}</ul>
       </div>`;
     })
@@ -150,9 +150,9 @@ function stepItem(step, isDone) {
   return `<li class="step${isDone ? ' step-done' : ''}">
     <div class="step-row">
       <button type="button" class="step-check" data-action="step" data-id="${esc(step.id)}" aria-pressed="${isDone}"
-        aria-label="${isDone ? 'Зняти позначку' : 'Виконано'}: ${esc(step.text)}">${isDone ? glyph('check', 20) : ''}</button>
+        aria-label="${esc(t(isDone ? 'Зняти позначку: {step}' : 'Виконано: {step}', { step: step.text }))}">${isDone ? glyph('check', 20) : ''}</button>
       <button type="button" class="step-text" data-action="step-tip" data-id="${esc(step.id)}" aria-expanded="${open}">${esc(step.text)}</button>
-      ${step.link ? `<button type="button" class="link" data-action="go" data-id="${step.link}">${LINK_LABELS[step.link]}</button>` : ''}
+      ${step.link ? `<button type="button" class="link" data-action="go" data-id="${step.link}">${t(LINK_LABELS[step.link])}</button>` : ''}
     </div>
     ${open && step.tip ? `<p class="step-tip">${esc(step.tip)}</p>` : ''}
   </li>`;
@@ -163,8 +163,8 @@ export function timerCard(spec, st, obs) {
   const recorded = spec.records ? obs?.[spec.records] : null;
   const recordedLine =
     recorded !== null && recorded !== undefined
-      ? `<p class="timer-recorded">Найшвидше полювання: через ${seconds(recorded)}.
-          <button type="button" class="link" data-action="go" data-id="ghost">До привидів</button></p>`
+      ? `<p class="timer-recorded">${t('Найшвидше полювання: через {time}.', { time: seconds(recorded) })}
+          <button type="button" class="link" data-action="go" data-id="ghost">${t('До привидів')}</button></p>`
       : '';
   if (spec.disabled && !st.running) {
     return `<div class="timer timer-disabled"><div class="timer-head"><span class="timer-title">${esc(spec.title)}</span></div>
@@ -176,7 +176,7 @@ export function timerCard(spec, st, obs) {
     return `<div class="timer timer-idle" data-timer="${id}">
       <div class="timer-head">
         <span class="timer-title">${esc(spec.title)}${summary ? ` <span class="hint-inline">${summary}</span>` : ''}</span>
-        <button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">Старт</button>
+        <button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">${t('Старт')}</button>
       </div>
       ${recordedLine}
       <p class="hint">${esc(spec.note ?? spec.hint)}</p>
@@ -201,12 +201,12 @@ export function timerCard(spec, st, obs) {
     <div class="timer-next" data-t="next"></div>
     ${
       spec.records
-        ? `<button type="button" class="btn timer-hunt" data-action="timer-hunt" data-id="${id}">Полювання почалось</button>`
+        ? `<button type="button" class="btn timer-hunt" data-action="timer-hunt" data-id="${id}">${t('Полювання почалось')}</button>`
         : ''
     }
     <div class="timer-actions">
-      ${spec.disabled ? '' : `<button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">Заново</button>`}
-      <button type="button" class="btn" data-action="timer-stop" data-id="${id}">Стоп</button>
+      ${spec.disabled ? '' : `<button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">${t('Заново')}</button>`}
+      <button type="button" class="btn" data-action="timer-stop" data-id="${id}">${t('Стоп')}</button>
     </div>
     <p class="hint">${esc(spec.note ?? spec.hint)}</p>
   </div>`;
@@ -237,9 +237,9 @@ function tick(ctx) {
       card.querySelector('[data-t="next"]').textContent = !st.running
         ? ''
         : st.next
-          ? `До «${st.next.text}»: ${formatTime(st.next.at - st.elapsed)}`
+          ? t('До «{text}»: {time}', { text: st.next.text, time: formatTime(st.next.at - st.elapsed) })
           : spec.markers.length
-            ? 'Усі позначки пройдено'
+            ? t('Усі позначки пройдено')
             : '';
     }
 
@@ -280,10 +280,10 @@ function tick(ctx) {
 }
 
 const PHASE_TEXT = {
-  grace: { title: 'Пільговий період', sub: (p) => `Привид стоїть і не бачить гравців. Далі полювання ${formatTime(p.rest)}.` },
-  hunt: { title: 'Полювання', sub: () => 'Стільки до кінця, якщо полювання звичайне.' },
-  over: { title: 'Мало б закінчитись', sub: () => 'Прокляте полювання триває на 20 с довше. Не закінчилось — ховайся далі.' },
-  open: { title: 'Полювання', sub: () => 'Тривалість залежить від налаштувань складності.' },
+  grace: { title: 'Пільговий період', sub: 'Привид стоїть і не бачить гравців. Далі полювання {time}.' },
+  hunt: { title: 'Полювання', sub: 'Стільки до кінця, якщо полювання звичайне.' },
+  over: { title: 'Мало б закінчитись', sub: 'Прокляте полювання триває на 20 с довше. Не закінчилось — ховайся далі.' },
+  open: { title: 'Полювання', sub: 'Тривалість залежить від налаштувань складності.' },
 };
 
 function updateHuntOverlay(spec, st, startedAt) {
@@ -307,9 +307,9 @@ function updateHuntOverlay(spec, st, startedAt) {
   const p = huntPhase(spec, st);
   const text = PHASE_TEXT[p.phase];
   overlay.dataset.phase = p.phase;
-  $('ho-phase').textContent = text.title;
+  $('ho-phase').textContent = t(text.title);
   $('ho-time').textContent = `${p.phase === 'over' ? '+' : ''}${formatTime(p.phase === 'open' || p.phase === 'over' ? p.big : Math.ceil(p.big))}`;
-  $('ho-sub').textContent = text.sub(p);
+  $('ho-sub').textContent = t(text.sub, { time: formatTime(p.rest ?? 0) });
   // Рівень на весь екран: спадає донизу разом із часом, що лишився.
   $('ho-progress').style.transform = `scaleY(${1 - Math.min(1, p.progress)})`;
   if (lastHuntPhase !== null && lastHuntPhase !== p.phase) {

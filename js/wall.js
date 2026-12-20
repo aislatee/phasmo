@@ -1,7 +1,7 @@
 // Стіна імен: усі привиди, кожен завжди на своєму місці. Можливі яскраві й відкривають картку, решта тьмяні.
 
 import { $, esc } from './dom.js';
-import { nameOf } from './i18n.js';
+import { nameOf, t } from './i18n.js';
 
 let shown = null; // { key, ids } — що зараз на стіні
 
@@ -21,5 +21,5 @@ export function renderWall(ghosts, remaining, lang) {
         if (ids.includes(g.id)) return `<li data-name="${name}"><button type="button" tabindex="-1" data-action="table-open" data-id="${g.id}">${name}</button></li>`;
         return `<li data-name="${name}" aria-hidden="true"${before.includes(g.id) ? ' class="gone"' : ''}>${name}</li>`;
       })
-      .join('') + (ids.length ? '' : '<li class="wall-none">Жоден не підходить</li>');
+      .join('') + (ids.length ? '' : `<li class="wall-none">${t('Жоден не підходить')}</li>`);
 }

@@ -14,7 +14,7 @@
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v44';
+const CACHE_VERSION = 'phasmo-v45';
 const NETWORK_TIMEOUT_MS = 3000;
 const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 
@@ -25,6 +25,7 @@ const PRECACHE = [
   'css/style.css',
   'js/app.js',
   'js/dom.js',
+  'js/en.js',
   'js/filter.js',
   'js/i18n.js',
   'js/icons.js',
@@ -37,7 +38,9 @@ const PRECACHE = [
   'js/toast.js',
   'js/wakelock.js',
   'js/wall.js',
+  'data/cursed.json',
   'data/difficulty.json',
+  'data/en.json',
   'data/evidence.json',
   'data/ghosts.json',
   'data/maps.json',

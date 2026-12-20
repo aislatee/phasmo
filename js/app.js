@@ -9,7 +9,7 @@ import {
   suggestBehaviorTests,
   BEHAVIOR_FILTERS,
 } from './filter.js';
-import { browserStorage, loadState, saveState, resetInvestigation, TABS } from './state.js';
+import { browserStorage, loadState, saveState, savedLang, resetInvestigation, TABS } from './state.js';
 import { bindRoomView, collapseRoom, handleRoomAction, rememberPlanScroll, renderRooms } from './room-view.js';
 import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTIONS } from './scenario-view.js';
 import { $, esc, createAfterPress, keepFocus } from './dom.js';
@@ -28,6 +28,9 @@ import {
   formatBehaviorTest,
   seconds,
   withNames,
+  setDataTexts,
+  setLang,
+  t,
 } from './i18n.js';
 
 let data;
@@ -77,9 +80,34 @@ async function loadJson(path) {
   return res.json();
 }
 
+// ---------- Мова ----------
+
+const PAGE_ATTRIBUTES = ['title', 'aria-label', 'placeholder'];
+const pageTexts = new Map(); // елемент index.html з data-i18n → його українські тексти
+let pageLang = 'uk'; // мова сталого тексту index.html
+
+/** Мова всієї сторінки. Сталий текст index.html міняємо на місці, решту перемалює draw(). */
+function applyLang(lang) {
+  setLang(lang);
+  if (lang === pageLang) return;
+  pageLang = lang;
+  document.querySelector('html')?.setAttribute('lang', lang);
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    if (!pageTexts.has(el)) {
+      const attributes = PAGE_ATTRIBUTES.filter((name) => el.hasAttribute(name)).map((name) => [name, el.getAttribute(name)]);
+      pageTexts.set(el, { attributes, text: el.childElementCount ? null : el.textContent.trim() });
+    }
+    const { attributes, text } = pageTexts.get(el);
+    for (const [name, value] of attributes) el.setAttribute(name, t(value));
+    if (text) el.textContent = t(text);
+  }
+}
+
 async function init() {
+  storage = browserStorage();
+  applyLang(savedLang(storage));
   try {
-    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, scenarioFile, plansFile] = await Promise.all([
+    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, scenarioFile, plansFile, cursedFile, enFile] = await Promise.all([
       loadJson('data/ghosts.json'),
       loadJson('data/evidence.json'),
       loadJson('data/difficulty.json'),
@@ -88,7 +116,10 @@ async function init() {
       loadJson('data/timers.json'),
       loadJson('data/scenario.json'),
       loadJson('data/plans.json'),
+      loadJson('data/cursed.json'),
+      loadJson('data/en.json'),
     ]);
+    setDataTexts(enFile.texts);
     data = {
       ghosts: ghostsFile.ghosts,
       ghostsMeta: ghostsFile.meta,
@@ -101,6 +132,7 @@ async function init() {
       timers: timersFile.timers,
       phases: scenarioFile.phases,
       plans: plansFile.plans,
+      cursed: cursedFile,
     };
   } catch (err) {
     $('loading').hidden = true;
@@ -108,12 +140,11 @@ async function init() {
     box.hidden = false;
     box.textContent =
       location.protocol === 'file:'
-        ? 'Не вдалося завантажити дані: сторінку відкрито як файл. Запусти простий сервер (python -m http.server 8000) і відкрий http://localhost:8000.'
-        : `Не вдалося завантажити дані (${err.message}).`;
+        ? t('Не вдалося завантажити дані: сторінку відкрито як файл. Запусти простий сервер (python -m http.server 8000) і відкрий http://localhost:8000.')
+        : t('Не вдалося завантажити дані ({error}).', { error: err.message });
     return;
   }
 
-  storage = browserStorage();
   state = loadState(
     storage,
     data.evidence.map((e) => e.id),
@@ -139,7 +170,7 @@ async function init() {
   setupWakeLock();
   setupOffline();
   render();
-  if (!storage) showToast('Браузер не дає зберігати дані: після оновлення сторінки відмітки зникнуть.', { timeout: 12000 });
+  if (!storage) showToast(t('Браузер не дає зберігати дані: після оновлення сторінки відмітки зникнуть.'), { timeout: 12000 });
 }
 
 // ---------- Складність у шапці ----------
@@ -183,20 +214,20 @@ function renderWake() {
   btn.setAttribute('aria-pressed', String(state.keepAwake));
   btn.title = state.keepAwake
     ? wakeLock.active
-      ? 'Екран не вимикається. Натисни, щоб вимкнути.'
-      : 'Увімкнено, але браузер поки не дав заборонити вимкнення екрана.'
-    : 'Не вимикати екран';
+      ? t('Екран не вимикається. Натисни, щоб вимкнути.')
+      : t('Увімкнено, але браузер поки не дав заборонити вимкнення екрана.')
+    : t('Не вимикати екран');
+}
+
+function renderNetwork() {
+  const box = $('net-status');
+  box.hidden = navigator.onLine;
+  box.textContent = t('Немає мережі: сторінка працює з кешу.');
 }
 
 function setupOffline() {
-  const show = () => {
-    const box = $('net-status');
-    box.hidden = navigator.onLine;
-    box.textContent = 'Немає мережі: сторінка працює з кешу.';
-  };
-  window.addEventListener('online', show);
-  window.addEventListener('offline', show);
-  show();
+  window.addEventListener('online', renderNetwork);
+  window.addEventListener('offline', renderNetwork);
 
   // Service worker працює лише на https або localhost.
   if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -240,8 +271,8 @@ function startNewInvestigation() {
   collapseRoom();
   sanityInput = CLEAN_SANITY;
   update(() => (state = resetInvestigation(state, data.evidence.map((e) => e.id))));
-  showToast('Нове розслідування: відмітки, таймери й нотатки скинуто.', {
-    actionLabel: 'Повернути',
+  showToast(t('Нове розслідування: відмітки, таймери й нотатки скинуто.'), {
+    actionLabel: t('Повернути'),
     onAction: () => {
       wasExpanded.forEach((id) => expanded.add(id));
       sanityInput = CLEAN_SANITY;
@@ -283,8 +314,8 @@ function handleAction(action, id) {
     case 'strike': {
       update(() => state.struck.push(id));
       const ghost = data.ghosts.find((g) => g.id === id);
-      return showToast(`${nameOf(ghost, state.lang)}: викреслено.`, {
-        actionLabel: 'Повернути',
+      return showToast(t('{name}: викреслено.', { name: nameOf(ghost, state.lang) }), {
+        actionLabel: t('Повернути'),
         onAction: () => update(() => (state.struck = state.struck.filter((x) => x !== id))),
       });
     }
@@ -307,8 +338,10 @@ function draw() {
   renderWaiting = false;
   const n = evidenceCount();
   const lang = state.lang;
+  applyLang(lang);
   $('lang-toggle').textContent = lang === 'uk' ? 'УКР' : 'ENG';
   renderWake();
+  renderNetwork();
   for (const tab of document.querySelectorAll('#tabs .tab')) {
     tab.setAttribute('aria-pressed', String(tab.dataset.id === state.tab));
   }
@@ -325,7 +358,7 @@ function draw() {
   const { remaining, excluded, ignoredObservations } = filterGhosts(data.ghosts, state, n);
   renderObservations(ignoredObservations);
   $('count').textContent = String(remaining.length);
-  $('count-of').textContent = `з ${data.ghosts.length}`;
+  $('count-of').textContent = t('з {total}', { total: data.ghosts.length });
   renderWall(data.ghosts, remaining, lang);
   renderSuggestion(remaining, n, lang);
   const asTable = state.ghostView === 'table';
@@ -337,26 +370,27 @@ function draw() {
   $('ghosts').innerHTML = asTable ? '' : remaining.map((g) => ghostItem(g, null, n, lang)).join('');
   $('ghost-table').innerHTML = asTable ? ghostTable(remaining, n, lang) : '';
   $('excluded-wrap').hidden = excluded.length === 0;
-  $('excluded-summary').textContent = `Виключені (${excluded.length})`;
+  $('excluded-summary').textContent = t('Виключені ({n})', { n: excluded.length });
   $('excluded').innerHTML = excluded.map(({ ghost, reason }) => ghostItem(ghost, reason, n, lang)).join('');
   renderFooter();
 }
 
 function renderDifficulty(n) {
+  const nameOfLevel = (d) => (state.lang === 'en' ? d.nameEn : d.name);
   $('difficulty').innerHTML = data.difficulties
     .map(
       (d) =>
-        `<button type="button" class="option" data-action="difficulty" data-id="${d.id}" aria-pressed="${d.id === state.difficulty}">${esc(d.name)}</button>`,
+        `<button type="button" class="option" data-action="difficulty" data-id="${d.id}" aria-pressed="${d.id === state.difficulty}">${esc(nameOfLevel(d))}</button>`,
     )
     .join('');
 
   const current = data.difficulties.find((d) => d.id === state.difficulty);
-  $('difficulty-name').textContent = current.name;
+  $('difficulty-name').textContent = nameOfLevel(current);
   $('difficulty-count').textContent = `${n} ${pluralEvidence(n)}`;
   const custom = $('custom-count');
   custom.hidden = current.evidenceCount !== null;
   custom.innerHTML =
-    '<span class="options-label">Скільки доказів</span>' +
+    `<span class="options-label">${t('Скільки доказів')}</span>` +
     (current.evidenceOptions ?? [])
       .map(
         (k) =>
@@ -364,10 +398,10 @@ function renderDifficulty(n) {
       )
       .join('');
 
-  const parts = [`Привид дає ${n} ${pluralEvidence(n)}.`];
-  if (current.setupSeconds) parts.push(`Підготовка: ${current.setupSeconds / 60} хв.`);
-  if (current.graceSeconds) parts.push(`Пільговий період полювання: ${current.graceSeconds} с.`);
-  if (n === 0) parts.push(withNames('Визначай за поведінкою. {mimic} усе одно показує «{orbs}».', data.namedById, state.lang));
+  const parts = [t('Привид дає {n} {word}.', { n, word: pluralEvidence(n) })];
+  if (current.setupSeconds) parts.push(t('Підготовка: {n} хв.', { n: current.setupSeconds / 60 }));
+  if (current.graceSeconds) parts.push(t('Пільговий період полювання: {n} с.', { n: current.graceSeconds }));
+  if (n === 0) parts.push(withNames(t('Визначай за поведінкою. {mimic} усе одно показує «{orbs}».'), data.namedById, state.lang));
   $('difficulty-hint').textContent = parts.join(' ');
 }
 
@@ -377,15 +411,15 @@ function renderEvidence(n, lang) {
       const st = state.evidence[e.id];
       const inside = st === 'found' ? glyph('check', 22) : st === 'excluded' ? glyph('cross', 20) : evidenceIcon(e.id, 25);
       return `<button type="button" class="key key-${st} ev-${st}" data-action="evidence" data-id="${e.id}" style="--ev:${esc(e.color)}"
-        title="${esc(e.tool)}" aria-label="${esc(nameOf(e, lang))}: ${EVIDENCE_STATE_LABELS[st]}">
+        title="${esc(t(e.tool))}" aria-label="${esc(nameOf(e, lang))}: ${t(EVIDENCE_STATE_LABELS[st])}">
         <span class="key-icon">${inside}</span><span class="key-name">${esc(shortOf(e, lang))}</span>
       </button>`;
     })
     .join('');
   const untouched = data.evidence.every((e) => state.evidence[e.id] === 'unknown');
   const notes = [];
-  if (untouched) notes.push('Натисни на доказ раз, якщо він є, і двічі, якщо його немає.');
-  if (n > 0 && n < 3) notes.push('На цій складності частина доказів схована: став «немає», лише коли впевнений.');
+  if (untouched) notes.push(t('Натисни на доказ раз, якщо він є, і двічі, якщо його немає.'));
+  if (n > 0 && n < 3) notes.push(t('На цій складності частина доказів схована: став «немає», лише коли впевнений.'));
   $('evidence-note').hidden = notes.length === 0;
   $('evidence-note').textContent = notes.join(' ');
 }
@@ -393,7 +427,7 @@ function renderEvidence(n, lang) {
 function renderBehavior() {
   $('behavior').innerHTML = BEHAVIOR_FILTERS.map(
     (f) =>
-      `<button type="button" class="toggle" data-action="behavior" data-id="${f.id}" aria-pressed="${!!state.behavior[f.id]}">${esc(BEHAVIOR_LABELS[f.id])}</button>`,
+      `<button type="button" class="toggle" data-action="behavior" data-id="${f.id}" aria-pressed="${!!state.behavior[f.id]}">${esc(t(BEHAVIOR_LABELS[f.id]))}</button>`,
   ).join('');
 }
 
@@ -408,37 +442,37 @@ function renderObservations(ignored) {
   const box = $('observations');
   const obs = state.obs;
   const clear = (id) =>
-    `<button type="button" class="obs-clear" data-action="obs-clear" data-id="${id}" aria-label="Стерти">${glyph('cross', 18)}</button>`;
-  const warn = (id) => (ignored.includes(id) ? `<p class="obs-warn">${OBS_IGNORED_TEXT[id]}</p>` : '');
+    `<button type="button" class="obs-clear" data-action="obs-clear" data-id="${id}" aria-label="${t('Стерти')}">${glyph('cross', 18)}</button>`;
+  const warn = (id) => (ignored.includes(id) ? `<p class="obs-warn">${t(OBS_IGNORED_TEXT[id])}</p>` : '');
   const timed = (id, label, timerTitle) =>
     `<div class="obs-row">
-      <span class="obs-label">${label}</span>
+      <span class="obs-label">${t(label)}</span>
       ${
         obs[id] !== null
           ? `<strong class="obs-value">${seconds(obs[id])}</strong>${clear(id)}`
-          : `<button type="button" class="link" data-action="go" data-id="timers">Таймер «${timerTitle}»</button>`
+          : `<button type="button" class="link" data-action="go" data-id="timers">${t('Таймер «{timer}»', { timer: t(timerTitle) })}</button>`
       }
     </div>${warn(id)}`;
 
   const { rejected, lower } = sanityInput;
   const isRejected = rejected !== null;
-  const lowerNote = `<p class="obs-note">Полювань було кілька — враховано найвищий глузд, ${obs.huntSanity}%.
-      Якщо ${obs.huntSanity}% — помилка: <button type="button" class="link" data-action="obs-use" data-id="${lower}">виправити на ${lower}%</button></p>`;
+  const fix = `<button type="button" class="link" data-action="obs-use" data-id="${lower}">${t('виправити на {value}%', { value: lower })}</button>`;
+  const lowerNote = `<p class="obs-note">${t('Полювань було кілька — враховано найвищий глузд, {value}%. Якщо {value}% — помилка: {fix}', { value: obs.huntSanity, fix })}</p>`;
   const note = isRejected
-    ? '<p class="obs-warn" id="obs-sanity-error">Глузд буває від 0 до 100%. Введене не враховано.</p>'
+    ? `<p class="obs-warn" id="obs-sanity-error">${t('Глузд буває від 0 до 100%. Введене не враховано.')}</p>`
     : lower !== null
       ? lowerNote
       : warn('huntSanity');
   box.innerHTML = `
     <div class="obs-row">
-      <label class="obs-label" for="obs-sanity">Середній глузд, коли почалось полювання</label>
+      <label class="obs-label" for="obs-sanity">${t('Середній глузд, коли почалось полювання')}</label>
       <span class="obs-input"><input id="obs-sanity" type="number" inputmode="numeric" min="0" max="100" step="1"
         placeholder="—" value="${esc(rejected ?? obs.huntSanity ?? '')}"${isRejected ? ' aria-invalid="true" aria-describedby="obs-sanity-error"' : ''}> %</span>
       ${isRejected || obs.huntSanity !== null ? clear('huntSanity') : ''}
     </div>${note}
     ${timed('incenseHuntAt', 'Полювання почалось після пахощів через', 'Пахощі')}
     ${timed('cooldownHuntAt', 'Нове полювання почалось після попереднього через', 'Пауза між полюваннями')}
-    <p class="hint">Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.</p>`;
+    <p class="hint">${t('Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.')}</p>`;
 }
 
 /**
@@ -475,12 +509,13 @@ function renderSuggestion(remaining, n, lang) {
   const box = $('suggestion');
   if (remaining.length === 0) {
     box.className = 'suggestion suggestion-bad';
-    box.innerHTML = 'Жоден привид не підходить. Перевір відмітки: можливо, якийсь доказ відмічено помилково.';
+    box.innerHTML = t('Жоден привид не підходить. Перевір відмітки: можливо, якийсь доказ відмічено помилково.');
     return;
   }
   if (remaining.length === 1) {
     box.className = 'suggestion suggestion-done';
-    box.innerHTML = `Це <strong>${esc(nameOf(remaining[0], lang))}</strong>. <button type="button" class="link" data-action="table-open" data-id="${remaining[0].id}">Відкрити картку</button>`;
+    const ghost = `<strong>${esc(nameOf(remaining[0], lang))}</strong>`;
+    box.innerHTML = `${t('Це {ghost}.', { ghost })} <button type="button" class="link" data-action="table-open" data-id="${remaining[0].id}">${t('Відкрити картку')}</button>`;
     return;
   }
   const tips = suggestNextEvidence(
@@ -495,18 +530,18 @@ function renderSuggestion(remaining, n, lang) {
   // інакше список на 20 імен тільки заважає.
   const tests = tips.length === 0 || remaining.length <= 8 ? suggestBehaviorTests(remaining, state) : [];
   const testsHtml = tests.length
-    ? `<div class="sugg-tests"><div class="sugg-tests-title">Розрізнити поведінкою:</div><ul>${tests
+    ? `<div class="sugg-tests"><div class="sugg-tests-title">${t('Розрізнити поведінкою:')}</div><ul>${tests
         .slice(0, 3)
-        .map((t) => {
-          const { title, detail } = formatBehaviorTest(t, lang);
+        .map((check) => {
+          const { title, detail } = formatBehaviorTest(check, lang);
           return `<li><strong>${esc(title)}:</strong> ${esc(detail)}</li>`;
         })
         .join('')}</ul></div>`
     : '';
 
   if (tips.length === 0) {
-    box.innerHTML = `<div class="sugg-title">Докази більше не розрізняють цих привидів</div>${
-      testsHtml || '<div class="sugg-how">Дивись на ознаки в картках привидів.</div>'
+    box.innerHTML = `<div class="sugg-title">${t('Докази більше не розрізняють цих привидів')}</div>${
+      testsHtml || `<div class="sugg-how">${t('Дивись на ознаки в картках привидів.')}</div>`
     }`;
     return;
   }
@@ -514,18 +549,18 @@ function renderSuggestion(remaining, n, lang) {
   const e = data.evidenceById.get(best.evidence);
   const alt = rest
     .slice(0, 2)
-    .map((t) => `${esc(shortOf(data.evidenceById.get(t.evidence), lang))} (${t.ifFound} або ${t.ifNotFound})`)
+    .map((tip) => t('{name} ({a} або {b})', { name: esc(shortOf(data.evidenceById.get(tip.evidence), lang)), a: tip.ifFound, b: tip.ifNotFound }))
     .join(', ');
   box.innerHTML = `
     <div class="sugg-next" style="--ev:${esc(e.color)}">
       <span class="sugg-icon">${evidenceIcon(e.id, 40)}</span>
       <div>
-        <div class="sugg-title">Перевір далі: ${esc(nameOf(e, lang))}</div>
-        <div class="sugg-split">Якщо є, лишиться <b>${best.ifFound}</b>. Якщо немає, лишиться <b>${best.ifNotFound}</b>.</div>
+        <div class="sugg-title">${t('Перевір далі: {name}', { name: esc(nameOf(e, lang)) })}</div>
+        <div class="sugg-split">${t('Якщо є, лишиться {a}. Якщо немає, лишиться {b}.', { a: `<b>${best.ifFound}</b>`, b: `<b>${best.ifNotFound}</b>` })}</div>
       </div>
     </div>
-    <div class="sugg-how">${esc(e.howTo)}</div>
-    ${alt ? `<div class="sugg-alt">Або перевір ${alt}</div>` : ''}
+    <div class="sugg-how">${esc(t(e.howTo))}</div>
+    ${alt ? `<div class="sugg-alt">${t('Або перевір {list}', { list: alt })}</div>` : ''}
     ${testsHtml}`;
 }
 
@@ -539,7 +574,7 @@ function ghostTable(remaining, n, lang) {
     .map(
       (e) =>
         `<th scope="col" class="th-${state.evidence[e.id]}" style="--ev:${esc(e.color)}" title="${esc(nameOf(e, lang))}: ${
-          EVIDENCE_STATE_LABELS[state.evidence[e.id]]
+          t(EVIDENCE_STATE_LABELS[state.evidence[e.id]])
         }">${evidenceIcon(e.id, 18)}<span class="sr-only">${esc(nameOf(e, lang))}</span></th>`,
     )
     .join('');
@@ -553,10 +588,10 @@ function ghostTable(remaining, n, lang) {
           if (g.evidence.includes(e.id)) {
             const isForced = forced.includes(e.id);
             return `<td><span class="dot dot-${st}${isForced ? ' dot-forced' : ''}" style="--ev:${esc(e.color)}"
-              title="${esc(label)}${isForced ? ' (гарантований)' : ''}">${isForced ? glyph('star', 14) : st === 'found' ? glyph('check', 14) : ''}</span></td>`;
+              title="${esc(isForced ? t('{name} (гарантований)', { name: label }) : label)}">${isForced ? glyph('star', 14) : st === 'found' ? glyph('check', 14) : ''}</span></td>`;
           }
           if ((g.fakeEvidence ?? []).includes(e.id)) {
-            return `<td><span class="dot dot-fake" style="--ev:${esc(e.color)}" title="${esc(label)} (фальшивий, є завжди)"></span></td>`;
+            return `<td><span class="dot dot-fake" style="--ev:${esc(e.color)}" title="${esc(t('{name} (фальшивий, є завжди)', { name: label }))}"></span></td>`;
           }
           return '<td><span class="dot-none" aria-hidden="true"></span></td>';
         })
@@ -568,12 +603,12 @@ function ghostTable(remaining, n, lang) {
     })
     .join('');
   return `<table class="ghost-table">
-      <thead><tr><th scope="col"><span class="sr-only">Привид</span></th>${head}</tr></thead>
+      <thead><tr><th scope="col"><span class="sr-only">${t('Привид')}</span></th>${head}</tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <p class="legend"><span><span class="dot dot-legend"></span> має такий доказ</span> <span><span class="dot dot-found">${glyph('check', 14)}</span> уже знайдено</span>
-      <span><span class="dot dot-legend">${glyph('star', 14)}</span> гарантований</span> <span><span class="dot dot-fake dot-legend"></span> фальшивий</span></p>
-    <p class="hint">Натисни на ім'я, щоб відкрити картку.</p>`;
+    <p class="legend"><span><span class="dot dot-legend"></span> ${t('має такий доказ')}</span> <span><span class="dot dot-found">${glyph('check', 14)}</span> ${t('уже знайдено')}</span>
+      <span><span class="dot dot-legend">${glyph('star', 14)}</span> ${t('гарантований')}</span> <span><span class="dot dot-fake dot-legend"></span> ${t('фальшивий')}</span></p>
+    <p class="hint">${t('Натисни на ім\'я, щоб відкрити картку.')}</p>`;
 }
 
 function ghostItem(ghost, reason, n, lang) {
@@ -589,35 +624,35 @@ function ghostItem(ghost, reason, n, lang) {
     .map((id) => {
       const isForced = forced.includes(id);
       const text = `${esc(shortOf(data.evidenceById.get(id), lang))}${isForced ? glyph('star', 13) : ''}`;
-      return badge(id, isForced ? ' badge-forced' : '', isForced ? 'Гарантований доказ' : '', text);
+      return badge(id, isForced ? ' badge-forced' : '', isForced ? t('Гарантований доказ') : '', text);
     })
     .concat(
       (ghost.fakeEvidence ?? []).map((id) =>
-        badge(id, ' badge-fake', 'Фальшивий доказ, є завжди', `+${esc(shortOf(data.evidenceById.get(id), lang))}`),
+        badge(id, ' badge-fake', t('Фальшивий доказ, є завжди'), `+${esc(shortOf(data.evidenceById.get(id), lang))}`),
       ),
     )
     .join('');
 
   const struck = reason?.code === 'struck';
   const sideButton = !reason
-    ? `<button type="button" class="ghost-side" data-action="strike" data-id="${ghost.id}" aria-label="Викреслити ${esc(nameOf(ghost, lang))}" title="Викреслити">${glyph('cross', 20)}</button>`
+    ? `<button type="button" class="ghost-side" data-action="strike" data-id="${ghost.id}" aria-label="${t('Викреслити {name}', { name: esc(nameOf(ghost, lang)) })}" title="${t('Викреслити')}">${glyph('cross', 20)}</button>`
     : struck
-      ? `<button type="button" class="ghost-side" data-action="unstrike" data-id="${ghost.id}" aria-label="Повернути ${esc(nameOf(ghost, lang))}" title="Повернути">${glyph('undo', 20)}</button>`
+      ? `<button type="button" class="ghost-side" data-action="unstrike" data-id="${ghost.id}" aria-label="${t('Повернути {name}', { name: esc(nameOf(ghost, lang)) })}" title="${t('Повернути')}">${glyph('undo', 20)}</button>`
       : '';
 
   const otherLang = lang === 'uk' ? 'en' : 'uk';
   const details = open
     ? `<div class="ghost-details">
-        <p class="alt-name">${otherLang === 'en' ? 'англ.' : 'укр.'}: ${esc(nameOf(ghost, otherLang))}</p>
+        <p class="alt-name">${otherLang === 'en' ? t('англ.') : t('укр.')}: ${esc(nameOf(ghost, otherLang))}</p>
         <dl>
-          <div><dt>Полювання</dt><dd>${esc(ghost.hunt.note)}</dd></div>
-          <div><dt>Швидкість</dt><dd>${esc(ghost.speed.note)}</dd></div>
-          <div><dt>Сила</dt><dd>${esc(ghost.strength)}</dd></div>
-          <div><dt>Слабкість</dt><dd>${esc(ghost.weakness)}</dd></div>
-          <div><dt>Ознаки</dt><dd><ul>${ghost.tells.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></dd></div>
+          <div><dt>${t('Полювання')}</dt><dd>${esc(t(ghost.hunt.note))}</dd></div>
+          <div><dt>${t('Швидкість')}</dt><dd>${esc(t(ghost.speed.note))}</dd></div>
+          <div><dt>${t('Сила')}</dt><dd>${esc(t(ghost.strength))}</dd></div>
+          <div><dt>${t('Слабкість')}</dt><dd>${esc(t(ghost.weakness))}</dd></div>
+          <div><dt>${t('Ознаки')}</dt><dd><ul>${ghost.tells.map((tell) => `<li>${esc(t(tell))}</li>`).join('')}</ul></dd></div>
           ${guideTips(ghost, lang)}
         </dl>
-        ${ghost.needsVerification ? `<p class="verify">${glyph('warn')} Треба звірити: ${esc(ghost.verificationNotes ?? '')}</p>` : ''}
+        ${ghost.needsVerification ? `<p class="verify">${glyph('warn')} ${t('Треба звірити: {text}', { text: esc(t(ghost.verificationNotes ?? '')) })}</p>` : ''}
       </div>`
     : '';
 
@@ -625,7 +660,7 @@ function ghostItem(ghost, reason, n, lang) {
     <div class="ghost-row">
       <button type="button" class="ghost-main" data-action="toggle" data-id="${ghost.id}" aria-expanded="${open}">
         <span class="ghost-name">${esc(nameOf(ghost, lang))}${
-          ghost.needsVerification ? ` <span class="warn" title="Дані треба звірити">${glyph('warn', 18)}</span>` : ''
+          ghost.needsVerification ? ` <span class="warn" title="${t('Дані треба звірити')}">${glyph('warn', 18)}</span>` : ''
         }</span>
         <span class="badges">${badges}</span>
         ${reason ? `<span class="reason">${esc(formatReason(reason, data.evidenceById, lang))}</span>` : ''}
@@ -640,21 +675,38 @@ function ghostItem(ghost, reason, n, lang) {
 function guideTips(ghost, lang) {
   if (!ghost.guide?.length) return '';
   const items = ghost.guide.map(({ text, needsVerification }) => {
-    const unsure = needsVerification ? ` <span class="tip-unsure" title="Треба звірити">${glyph('warn', 15)}<span class="sr-only">треба звірити</span></span>` : '';
-    return `<li>${esc(withNames(text, data.namedById, lang))}${unsure}</li>`;
+    const unsure = needsVerification ? ` <span class="tip-unsure" title="${t('Треба звірити')}">${glyph('warn', 15)}<span class="sr-only">${t('треба звірити')}</span></span>` : '';
+    return `<li>${esc(withNames(t(text), data.namedById, lang))}${unsure}</li>`;
   });
-  return `<div><dt>З посібника</dt><dd><ul>${items.join('')}</ul></dd></div>`;
+  return `<div><dt>${t('З посібника')}</dt><dd><ul>${items.join('')}</ul></dd></div>`;
 }
 
 function renderFooter() {
-  if ($('footer').childElementCount) return;
-  const meta = data.ghostsMeta;
-  $('footer').innerHTML = `
-    <p>Дані: <a href="https://phasmophobia.fandom.com/wiki/Ghost" target="_blank" rel="noopener">Phasmophobia Wiki</a>
-    (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-SA</a>), перекладено й скорочено, зібрано ${esc(meta.collected)}.
-    Ознаки «З посібника» — переказ <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=2856766219" target="_blank" rel="noopener">The Ghost Handbook</a> (автор Void, Steam).
-    Назви кімнат — зі схем вікі, автор схем @fantismal; плани в помічнику спрощені й намальовані окремо. ${glyph('warn', 14)} позначає дані, які треба звірити.</p>
-    <p>Неофіційний помічник від гравця, не пов'язаний з розробниками гри. З грою не взаємодіє: усі відмітки ставиш ти.</p>`;
+  const footer = $('footer');
+  if (footer.dataset.lang === state.lang) return;
+  footer.dataset.lang = state.lang;
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  const sources = [
+    t('Дані: {wiki} ({license}), перекладено й скорочено, зібрано {date}.', {
+      wiki: link('https://phasmophobia.fandom.com/wiki/Ghost', 'Phasmophobia Wiki'),
+      license: link('https://www.fandom.com/licensing', 'CC BY-SA'),
+      date: esc(data.ghostsMeta.collected),
+    }),
+    t('Ознаки «З посібника» — переказ {guide} (автор Void) і {abilities} (автор vro) зі Steam, звірено з {wiki}.', {
+      guide: link('https://steamcommunity.com/sharedfiles/filedetails/?id=2856766219', 'The Ghost Handbook'),
+      abilities: link('https://steamcommunity.com/sharedfiles/filedetails/?id=2931253997', 'Ghost Hidden Abilities'),
+      wiki: link('https://phasmophobia.wiki.fextralife.com/Ghosts', 'Fextralife'),
+    }),
+    t('Місця проклятих предметів — за {wiki} і посібником {guide} (Steam).', {
+      wiki: link('https://phasmophobia.wiki.fextralife.com/Cursed+Possessions', 'Fextralife'),
+      guide: link('https://steamcommunity.com/sharedfiles/filedetails/?id=3467597966', 'NEFERTITI'),
+    }),
+    t('Назви кімнат — зі схем вікі, автор схем @fantismal; плани в помічнику спрощені й намальовані окремо.'),
+    t('{mark} позначає дані, які треба звірити.', { mark: glyph('warn', 14) }),
+  ];
+  footer.innerHTML = `
+    <p>${sources.join(' ')}</p>
+    <p>${t('Неофіційний помічник від гравця, не пов\'язаний з розробниками гри. З грою не взаємодіє: усі відмітки ставиш ти.')}</p>`;
 }
 
 init();

@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "source": "Місця: таблиця й сторінки карт на https://phasmophobia.wiki.fextralife.com/Cursed+Possessions (редаговано 2026-10-09), звірено з посібником NEFERTITI у Steam (id 3467597966) 2026-12-20. Картинок не скопійовано.",
+    "notes": [
+      "places: карта → предмет → кімната з maps.json. needsVerification: true — вікі кімнати не назвала, місце взято з посібника. text — місце поза кімнатами.",
+      "Варіант Restricted без власного рядка бере місця основної карти: вікі окремо називає лише ті, що змінюються.",
+      "Edgefield: джерела звуть кімнати «Large Blue Bedroom» і «Orange Bedroom»; наші назви підібрано за місцем на плані.",
+      "Українські назви предметів зі скриншотами гри не звірено."
+    ]
+  },
+  "items": [
+    { "id": "ouija", "name": { "uk": "Дошка Віджа", "en": "Ouija Board" },
+      "does": "Відповідає на запитання вголос. Питання коштує 5, 20 або 50% глузду; «Де ти?» — 50%. Якщо глузду не вистачить, дошка зламається й почнеться полювання. Закінчивши, попрощайся." },
+    { "id": "tarot", "name": { "uk": "Карти таро", "en": "Tarot Cards" },
+      "does": "Десять карт, кожна з випадковим наслідком: повертає весь глузд або забирає його, воскрешає друга, починає полювання. «Повішений» одразу вбиває того, хто тягнув." },
+    { "id": "mirror", "name": { "uk": "Зачароване дзеркало", "en": "Haunted Mirror" },
+      "does": "Показує кімнату привида. Забирає 7,5% глузду за секунду, щонайменше 20% за раз. На 0% дзеркало розбивається й починається полювання." },
+    { "id": "box", "name": { "uk": "Музична скринька", "en": "Music Box" },
+      "does": "Привид ближче ніж за 5 м підспівує їй. Поки грає, глузд швидко падає в усіх поруч. Якщо привид підійде до скриньки впритул, почнеться полювання." },
+    { "id": "circle", "name": { "uk": "Коло призову", "en": "Summoning Circle" },
+      "does": "П'ять свічок, кожна забирає 16% глузду в усіх поруч. Коли горять усі, з'являється привид і починається полювання." },
+    { "id": "doll", "name": { "uk": "Лялька вуду", "en": "Voodoo Doll" },
+      "does": "Кожна голка змушує привида щось зробити й коштує 5% глузду. Голка в серце коштує 10% і може почати полювання." },
+    { "id": "paw", "name": { "uk": "Мавпяча лапка", "en": "Monkey Paw" },
+      "does": "Виконує бажання, сказані вголос, але за кожне доводиться платити: глуздом, світлом, полюванням або життям." }
+  ],
+  "places": {
+    "tanglewood": {"ouija": "Basement", "tarot": "Living Room", "mirror": "Foyer", "box": "Master Bedroom", "circle": "Basement", "doll": "Nancy's Room", "paw": "Garage"},
+    "edgefield": {"ouija": "Utility", "tarot": "Hallway", "mirror": "Hallway", "box": "Living Room", "circle": "Basement", "doll": {"room": "Gamer Bedroom", "needsVerification": true}, "paw": {"room": "Nursery", "needsVerification": true}},
+    "ridgeview": {"ouija": "Utility", "tarot": "Foyer", "mirror": {"text": "1 поверх, біля туалету", "needsVerification": true}, "box": "Girl's Bedroom", "circle": "Basement", "doll": "Hallway", "paw": "Boy's Bedroom"},
+    "nells-diner": {"ouija": "Janitor's Closet", "tarot": "Counter Area", "mirror": "Break Room", "box": "Manager's Office", "circle": "Men's Bathroom", "doll": "Dining Area", "paw": "Kitchen"},
+    "grafton": {"ouija": "Attic", "tarot": "Library", "mirror": "Master Bedroom", "box": "Twin Bedroom", "circle": "Child Bedroom", "doll": "Work Room", "paw": "Dining Room"},
+    "willow": {"ouija": "Basement Living Room", "tarot": "Basement Bar", "mirror": "Gym", "box": "Living Room", "circle": "Kitchen", "doll": "Master Bedroom", "paw": "Studio"},
+    "camp-woodwind": {"ouija": "Games Tent", "tarot": {"room": "Picnic Area", "needsVerification": true}, "mirror": {"room": "Campfire", "needsVerification": true}, "box": "Yellow Tent", "circle": "Food Tent", "doll": "Kids' Area", "paw": {"room": "Lovers' Bench", "needsVerification": true}},
+    "bleasdale": {"ouija": "Living Room", "tarot": "Attic Bedroom", "mirror": "Trophy Room", "box": "Tea Room", "circle": "Utility Room", "doll": "Master Bedroom", "paw": "Study"},
+    "maple-lodge": {"ouija": "Cleaning Closet", "tarot": "Picnic Area", "mirror": "Reception Building", "box": {"text": "Надворі, біля стіни будиночка", "needsVerification": true}, "circle": "Cabin Kitchen", "doll": {"room": "Campfire A", "needsVerification": true}, "paw": "Staff Storage Area"},
+    "point-hope": {"ouija": "Games Room", "tarot": {"room": "Living Room", "needsVerification": true}, "mirror": {"room": "Dining Room", "needsVerification": true}, "box": "Master Bedroom", "circle": "Bathroom", "doll": "Child Bedroom", "paw": "Maintenance Room"},
+    "point-hope-restricted": {"ouija": {"room": "Dining Room", "needsVerification": true}, "tarot": {"room": "Living Room", "needsVerification": true}, "mirror": {"room": "Dining Room", "needsVerification": true}, "box": "Dining Room", "circle": "Kitchen", "doll": "Living Room", "paw": "Living Room"},
+    "prison": {"ouija": "Entrance", "tarot": "Entrance", "mirror": "Entrance", "box": "Entrance", "circle": "Entrance", "doll": "Entrance", "paw": "Entrance"},
+    "brownstone": {"ouija": "Lobby", "tarot": "Lobby", "mirror": "Lobby", "box": "Lobby", "circle": "First Floor Main Corridor", "doll": "First Floor Main Corridor", "paw": "Lobby"},
+    "brownstone-restricted-ffl": {"ouija": "First Floor Main Corridor", "tarot": "First Floor Main Corridor", "mirror": "First Floor Main Corridor", "box": "First Floor Main Corridor", "circle": "Second Floor Main Corridor", "doll": "First Floor Main Corridor", "paw": "First Floor Main Corridor"},
+    "brownstone-restricted-ffr": {"ouija": "First Floor Main Corridor", "tarot": "First Floor Main Corridor", "mirror": "First Floor Main Corridor", "box": "First Floor Main Corridor", "circle": "Second Floor Main Corridor", "doll": "First Floor Main Corridor", "paw": "First Floor Main Corridor"},
+    "brownstone-restricted-sfl": {"ouija": "First Floor Main Corridor", "tarot": "First Floor Main Corridor", "mirror": "First Floor Main Corridor", "box": "First Floor Main Corridor", "circle": "Second Floor Main Corridor", "doll": "First Floor Main Corridor", "paw": "First Floor Main Corridor"},
+    "brownstone-restricted-sfr": {"ouija": "First Floor Main Corridor", "tarot": "First Floor Main Corridor", "mirror": "First Floor Main Corridor", "box": "First Floor Main Corridor", "circle": "Second Floor Main Corridor", "doll": "First Floor Main Corridor", "paw": "First Floor Main Corridor"},
+    "sunny-meadows": {"ouija": "Chapel", "tarot": "Chapel", "mirror": "Chapel", "box": "Chapel", "circle": "Chapel", "doll": "Chapel", "paw": "Chapel"}
+  }
+}
