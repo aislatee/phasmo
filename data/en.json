@@ -72,7 +72,6 @@
     "При вимкненому щитку полює зі звичайною швидкістю": "Hunts at normal speed when the breaker is off",
     "Лиши прилад ЕМП біля ввімкненого щитка. Прилад спрацював, а світло не вимкнулось — схоже, це він.": "Leave an EMF reader by the breaker while it is on. If the reader goes off but the power stays on, it is probably this ghost.",
     "50%; 70%, якщо гравець біжить у тій самій кімнаті.": "50%; 70% if a player is sprinting in the same room.",
-    "Базова 1,7 м/с. Бачить гравця лише в межах 5 м без перешкод. До точки, де почув кроки, рухається в 1,3 раза швидше.": "Base 1.7 m/s. Sees a player only within 5 m with nothing in the way. Moves 1.3 times faster to the spot where it heard footsteps.",
     "Під час полювання чує кроки здалеку (біг — 30 м, хода — 15 м, присідом — 10 м); полює раніше, якщо поруч бігати.": "Hears footsteps from afar during a hunt (sprinting 30 m, walking 15 m, crouching 10 m); hunts earlier if you sprint nearby.",
     "Майже не бачить гравців.": "Can hardly see players.",
     "Під час полювання йде на звук кроків, тож краще не бігати": "Follows the sound of footsteps during a hunt, so it is better not to run",
@@ -153,7 +152,6 @@
     "Сильних сторін немає.": "No particular strengths.",
     "Пахощі стримують полювання довше: 180 с замість 90.": "Incense holds back its hunts longer: 180 s instead of 90.",
     "Після пахощів не полює 3 хвилини": "Does not hunt for 3 minutes after incense",
-    "75% на початку, з кожним «старінням» на 6% менше, наприкінці 15%.": "75% at first, 6% less with each “aging”, 15% at the end.",
     "Спершу 2,75 м/с, з кожним старінням на 0,175 м/с менше, наприкінці 1 м/с. Без розгону.": "2.75 m/s at first, 0.175 m/s less with each aging, 1 m/s at the end. No speed-up.",
     "На початку контракту швидкий і дуже активний.": "Fast and very active at the start of a contract.",
     "З часом, коли гравці поруч, слабшає й повільнішає.": "Gets weaker and slower over time when players are nearby.",
@@ -167,11 +165,8 @@
     "Поведінка не схожа на один тип і змінюється": "Its behavior does not match one type and keeps changing",
     "Змінює образ щонайменше раз на 2 хвилини, але не під час полювання.": "Changes its form at least once every 2 minutes, but not during a hunt.",
     "50%. Насправді це один привид: два полювання одночасно не бувають, пауза між полюваннями стандартна.": "50%. It is really a single ghost: two hunts never happen at once, and the cooldown is standard.",
-    "На кожне полювання випадково: «повільний» 1,5 м/с (полює з поточного місця) або «швидкий» 1,9 м/с (полює біля місця останньої далекої взаємодії). Розганяється при прямій видимості.": "Random for each hunt: “slow” at 1.5 m/s (hunts from where it is) or “fast” at 1.9 m/s (hunts near its last distant interaction). Speeds up with line of sight.",
-    "Полює то повільним, то швидким; швидкий починає полювання далеко від кімнати привида.": "Hunts either slow or fast; the fast one starts the hunt far from the ghost room.",
     "Часто дає дві взаємодії з інтервалом 1–2 с у різних місцях.": "Often makes two interactions 1–2 s apart in different places.",
     "Дві взаємодії майже одночасно в різних місцях": "Two interactions at almost the same time in different places",
-    "Полювання може початися не з кімнати привида": "A hunt may start outside the ghost room",
     "Швидкість різна від полювання до полювання": "Speed differs from hunt to hunt",
     "Там, де була далека взаємодія, немає ні холоду, ні відповідей радіоприймача.": "Where the distant interaction happened, there is no cold and no spirit box answer.",
     "Його не вистежити за слідами; іноді телепортується до випадкового гравця.": "You cannot track it by footprints; sometimes teleports to a random player.",
@@ -327,6 +322,10 @@
     "Надворі, біля стіни будиночка": "Outside, by the cabin wall",
     "Предмети лише кидає. Привид відкрив кран — це не {poltergeist}.": "It only throws objects. If the ghost turned on a tap, it is not {poltergeist}.",
     "Ніколи не співає під час подій. Привид заспівав — це не {shade}.": "It never sings in ghost events. If the ghost sang, it is not {shade}.",
-    "Поза полюванням деякі його кроки беззвучні й не лишають сліду в солі.": "Outside hunts some of its steps are silent and leave no mark in salt."
+    "Поза полюванням деякі його кроки беззвучні й не лишають сліду в солі.": "Outside hunts some of its steps are silent and leave no mark in salt.",
+    "74% на початку, з кожним «старінням» на 6% менше, наприкінці 14%.": "74% at first, 6% less with each “aging”, 14% at the end.",
+    "Базова 1,7 м/с, розганяється, коли бачить гравця, але бачить лише в межах 5 м без перешкод. До точки, де почув кроки, рухається в 1,3 раза швидше.": "Base 1.7 m/s. Speeds up when it sees a player, but sees only within 5 m with nothing in the way. Moves 1.3 times faster to the spot where it heard footsteps.",
+    "На кожне полювання випадково: 1,5 або 1,9 м/с. Починає там, де стоїть. Розганяється при прямій видимості.": "Random for each hunt: 1.5 or 1.9 m/s. Starts from where it is. Speeds up with line of sight.",
+    "Полює то трохи повільніше за звичайне, то трохи швидше.": "Hunts a little slower than usual one time and a little faster another."
   }
 }
