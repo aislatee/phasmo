@@ -12,6 +12,8 @@ let lastPassed = {}; // id таймера → скільки позначок у
 let huntCollapsedFor = null; // мітка старту полювання, для якого великий екран згорнуто
 let huntOpenedAt = 0; // коли гравець востаннє сам відкрив великий екран із шапки
 let lastHuntPhase = null;
+let huntLevel = null; // { spec, startedAt } полювання на великому екрані
+let levelFrame = 0; // запитаний кадр для рівня, 0 — кадрів не просимо
 let openTips = new Set();
 
 /** ctx: { state, data, update(mutator), render(), save(), goTab(tab) } */
@@ -302,16 +304,21 @@ function updateHuntOverlay(spec, st, startedAt) {
   }
   if (!visible) {
     lastHuntPhase = null;
+    huntLevel = null;
     return;
   }
+  huntLevel = { spec, startedAt };
   const p = huntPhase(spec, st);
   const text = PHASE_TEXT[p.phase];
   overlay.dataset.phase = p.phase;
   $('ho-phase').textContent = t(text.title);
   $('ho-time').textContent = `${p.phase === 'over' ? '+' : ''}${formatTime(p.phase === 'open' || p.phase === 'over' ? p.big : Math.ceil(p.big))}`;
   $('ho-sub').textContent = t(text.sub, { time: formatTime(p.rest ?? 0) });
-  // Рівень на весь екран: спадає донизу разом із часом, що лишився.
-  $('ho-progress').style.transform = `scaleY(${1 - Math.min(1, p.progress)})`;
+  setHuntLevel(p);
+  // Між тиками рівень малюємо щокадру. CSS-перехід, який починався б щочверть секунди,
+  // на телефоні стартував з місця на початку секунди, і рівень стрибав угору.
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!levelFrame && !reduce && typeof requestAnimationFrame === 'function') levelFrame = requestAnimationFrame(drawHuntLevel);
   if (lastHuntPhase !== null && lastHuntPhase !== p.phase) {
     // зміна фази — коротке блимання екрана
     overlay.classList.remove('ho-flash');
@@ -319,4 +326,18 @@ function updateHuntOverlay(spec, st, startedAt) {
     overlay.classList.add('ho-flash');
   }
   lastHuntPhase = p.phase;
+}
+
+/** Рівень на весь екран: спадає донизу разом із часом, що лишився. */
+function setHuntLevel(p) {
+  $('ho-progress').style.transform = `scaleY(${1 - Math.min(1, p.progress)})`;
+}
+
+function drawHuntLevel() {
+  levelFrame = 0;
+  if (!huntLevel || $('hunt-overlay').hidden) return;
+  const { spec, startedAt } = huntLevel;
+  const p = huntPhase(spec, timerStatus(spec, startedAt, Date.now()));
+  setHuntLevel(p);
+  if (p.phase === 'grace' || p.phase === 'hunt') levelFrame = requestAnimationFrame(drawHuntLevel) || 1; // далі рівень стоїть
 }
