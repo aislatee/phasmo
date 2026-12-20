@@ -321,6 +321,7 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 .ghost-details dd li + li { margin-top: 5px; }
 .ghost-details dd li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 7px; height: 2px; background: var(--haze); }
 .ghost-details .verify { margin-top: 14px; }
+.tip-unsure { color: var(--marker); }
 
 .excluded-wrap { margin-top: 14px; }
 :is(.excluded-wrap, .weights) summary {

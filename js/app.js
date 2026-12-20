@@ -615,6 +615,7 @@ function ghostItem(ghost, reason, n, lang) {
           <div><dt>Сила</dt><dd>${esc(ghost.strength)}</dd></div>
           <div><dt>Слабкість</dt><dd>${esc(ghost.weakness)}</dd></div>
           <div><dt>Ознаки</dt><dd><ul>${ghost.tells.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></dd></div>
+          ${guideTips(ghost, lang)}
         </dl>
         ${ghost.needsVerification ? `<p class="verify">${glyph('warn')} Треба звірити: ${esc(ghost.verificationNotes ?? '')}</p>` : ''}
       </div>`
@@ -635,12 +636,23 @@ function ghostItem(ghost, reason, n, lang) {
   </li>`;
 }
 
+/** Ознаки з посібника Steam. Непідтверджені другим джерелом — з ⚠. */
+function guideTips(ghost, lang) {
+  if (!ghost.guide?.length) return '';
+  const items = ghost.guide.map(({ text, needsVerification }) => {
+    const unsure = needsVerification ? ` <span class="tip-unsure" title="Треба звірити">${glyph('warn', 15)}<span class="sr-only">треба звірити</span></span>` : '';
+    return `<li>${esc(withNames(text, data.namedById, lang))}${unsure}</li>`;
+  });
+  return `<div><dt>З посібника</dt><dd><ul>${items.join('')}</ul></dd></div>`;
+}
+
 function renderFooter() {
   if ($('footer').childElementCount) return;
   const meta = data.ghostsMeta;
   $('footer').innerHTML = `
     <p>Дані: <a href="https://phasmophobia.fandom.com/wiki/Ghost" target="_blank" rel="noopener">Phasmophobia Wiki</a>
     (<a href="https://www.fandom.com/licensing" target="_blank" rel="noopener">CC BY-SA</a>), перекладено й скорочено, зібрано ${esc(meta.collected)}.
+    Ознаки «З посібника» — переказ <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=2856766219" target="_blank" rel="noopener">The Ghost Handbook</a> (автор Void, Steam).
     Назви кімнат — зі схем вікі, автор схем @fantismal; плани в помічнику спрощені й намальовані окремо. ${glyph('warn', 14)} позначає дані, які треба звірити.</p>
     <p>Неофіційний помічник від гравця, не пов'язаний з розробниками гри. З грою не взаємодіє: усі відмітки ставиш ти.</p>`;
 }
