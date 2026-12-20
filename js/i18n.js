@@ -13,12 +13,6 @@ export const EVIDENCE_STATE_LABELS = {
   excluded: 'немає',
 };
 
-export const EVIDENCE_STATE_MARKS = {
-  unknown: '?',
-  found: '✓',
-  excluded: '✕',
-};
-
 export function nameOf(entity, lang) {
   return entity.name[lang] ?? entity.name.en;
 }

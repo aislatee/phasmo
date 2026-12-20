@@ -4,14 +4,14 @@ import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase, isHunt
 import { $, esc } from './dom.js';
 import { mergeHuntTime } from './filter.js';
 import { seconds, withNames } from './i18n.js';
+import { glyph } from './icons.js';
 
-const LINK_LABELS = { ghost: 'Привид →', room: 'Кімната →', timers: 'Таймери ↑' };
+const LINK_LABELS = { ghost: 'Привид', room: 'Кімната', timers: 'Таймери' };
 
 let lastPassed = {}; // id таймера → скільки позначок уже пройдено (для вібрації)
 let huntCollapsedFor = null; // мітка старту полювання, для якого великий екран згорнуто
 let huntOpenedAt = 0; // коли гравець востаннє сам відкрив великий екран із шапки
 let lastHuntPhase = null;
-const RING = 2 * Math.PI * 52; // довжина кола на великому екрані полювання
 let openTips = new Set();
 
 /** ctx: { state, data, update(mutator), render(), save(), goTab(tab) } */
@@ -133,7 +133,7 @@ export function renderScenario(ctx) {
       const p = progress.byPhase[i];
       const current = progress.current === phase.id;
       return `<div class="phase${current ? ' phase-current' : ''}${p.done === p.total ? ' phase-done' : ''}">
-        <h3 class="phase-title">${i + 1}. ${esc(phase.title)} <span class="hint-inline">${p.done}/${p.total}</span></h3>
+        <h3 class="phase-title"><span>${i + 1}. ${esc(phase.title)}</span> <span class="phase-count">${p.done} з ${p.total}</span></h3>
         <ul class="steps">${phase.steps.map((s) => stepItem({ ...s, text: named(s.text), tip: s.tip && named(s.tip) }, done.has(s.id))).join('')}</ul>
       </div>`;
     })
@@ -150,9 +150,9 @@ function stepItem(step, isDone) {
   return `<li class="step${isDone ? ' step-done' : ''}">
     <div class="step-row">
       <button type="button" class="step-check" data-action="step" data-id="${esc(step.id)}" aria-pressed="${isDone}"
-        aria-label="${isDone ? 'Зняти позначку' : 'Виконано'}: ${esc(step.text)}">${isDone ? '✓' : ''}</button>
+        aria-label="${isDone ? 'Зняти позначку' : 'Виконано'}: ${esc(step.text)}">${isDone ? glyph('check', 20) : ''}</button>
       <button type="button" class="step-text" data-action="step-tip" data-id="${esc(step.id)}" aria-expanded="${open}">${esc(step.text)}</button>
-      ${step.link ? `<button type="button" class="step-link" data-action="go" data-id="${step.link}">${LINK_LABELS[step.link]}</button>` : ''}
+      ${step.link ? `<button type="button" class="link" data-action="go" data-id="${step.link}">${LINK_LABELS[step.link]}</button>` : ''}
     </div>
     ${open && step.tip ? `<p class="step-tip">${esc(step.tip)}</p>` : ''}
   </li>`;
@@ -164,7 +164,7 @@ export function timerCard(spec, st, obs) {
   const recordedLine =
     recorded !== null && recorded !== undefined
       ? `<p class="timer-recorded">Найшвидше полювання: через ${seconds(recorded)}.
-          <button type="button" class="obs-link" data-action="go" data-id="ghost">Привид →</button></p>`
+          <button type="button" class="link" data-action="go" data-id="ghost">До привидів</button></p>`
       : '';
   if (spec.disabled && !st.running) {
     return `<div class="timer timer-disabled"><div class="timer-head"><span class="timer-title">${esc(spec.title)}</span></div>
@@ -172,7 +172,7 @@ export function timerCard(spec, st, obs) {
   }
   if (!st.running) {
     // Незапущений таймер — компактний рядок, щоб на телефоні всі вміщались на екран.
-    const summary = spec.markers.map((m) => formatTime(m.at)).join(' · ');
+    const summary = spec.markers.map((m) => formatTime(m.at)).join(', ');
     return `<div class="timer timer-idle" data-timer="${id}">
       <div class="timer-head">
         <span class="timer-title">${esc(spec.title)}${summary ? ` <span class="hint-inline">${summary}</span>` : ''}</span>
@@ -280,10 +280,10 @@ function tick(ctx) {
 }
 
 const PHASE_TEXT = {
-  grace: { title: 'Пільговий період', sub: (p) => `привид стоїть і не бачить гравців · далі полювання ${formatTime(p.rest)}` },
-  hunt: { title: 'Полювання', sub: () => 'до кінця за звичайної тривалості' },
-  over: { title: 'Мало б закінчитись', sub: () => 'прокляте полювання триває на 20 с довше · не закінчилось — ховайся далі' },
-  open: { title: 'Полювання', sub: () => 'тривалість залежить від налаштувань складності' },
+  grace: { title: 'Пільговий період', sub: (p) => `Привид стоїть і не бачить гравців. Далі полювання ${formatTime(p.rest)}.` },
+  hunt: { title: 'Полювання', sub: () => 'Стільки до кінця, якщо полювання звичайне.' },
+  over: { title: 'Мало б закінчитись', sub: () => 'Прокляте полювання триває на 20 с довше. Не закінчилось — ховайся далі.' },
+  open: { title: 'Полювання', sub: () => 'Тривалість залежить від налаштувань складності.' },
 };
 
 function updateHuntOverlay(spec, st, startedAt) {
@@ -310,8 +310,8 @@ function updateHuntOverlay(spec, st, startedAt) {
   $('ho-phase').textContent = text.title;
   $('ho-time').textContent = `${p.phase === 'over' ? '+' : ''}${formatTime(p.phase === 'open' || p.phase === 'over' ? p.big : Math.ceil(p.big))}`;
   $('ho-sub').textContent = text.sub(p);
-  $('ho-progress').style.strokeDasharray = `${RING}`;
-  $('ho-progress').style.strokeDashoffset = `${RING * (1 - Math.min(1, p.progress))}`;
+  // Рівень на весь екран: спадає донизу разом із часом, що лишився.
+  $('ho-progress').style.transform = `scaleY(${1 - Math.min(1, p.progress)})`;
   if (lastHuntPhase !== null && lastHuntPhase !== p.phase) {
     // зміна фази — коротке блимання екрана
     overlay.classList.remove('ho-flash');

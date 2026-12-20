@@ -5,9 +5,11 @@ import { planFor, buildFloor, fitLabel, scrollToFit } from './plan.js';
 import { $, esc } from './dom.js';
 import { showToast } from './toast.js';
 import { shortOf, temperatureHint } from './i18n.js';
+import { evidenceIcon, glyph, glyphShape } from './icons.js';
 
 const SIZE_LABELS = { small: 'Малі', medium: 'Середні', large: 'Великі' };
-const TEMP_LABELS = { null: '—', cold: 'холодніше', freezing: 'мінус' };
+const TEMP_LABELS = { cold: 'холодніше', freezing: 'мінус' };
+const TEMP_BUTTONS = { null: 'Температура', cold: 'Холодніше', freezing: 'Мінус' };
 
 let expandedRoom = null; // id розгорнутої кімнати (одна за раз)
 let scrollToRoom = null;
@@ -78,7 +80,7 @@ function fillMapSelect(maps) {
       return options ? `<optgroup label="${SIZE_LABELS[size]}">${options}</optgroup>` : '';
     })
     .join('');
-  $('map-select').innerHTML = `<option value="">— обери карту —</option>${groups}`;
+  $('map-select').innerHTML = `<option value="">Обери карту</option>${groups}`;
 }
 
 /** Зміна карти скидає відмітки кімнат одразу, а «Повернути» на смужці внизу відновлює їх. */
@@ -202,23 +204,25 @@ export function renderRooms(ctx) {
 
   if (!state.mapId) {
     $('room-panel').hidden = true;
-    $('map-note').textContent = 'Обери карту, щоб відмічати кімнати.';
+    $('room-lead').hidden = true;
+    $('map-note').textContent = 'З картою помічник покаже план будинку й порадить, куди йти.';
     return;
   }
 
   const map = resolveMap(data.maps, state.mapId);
   const notes = [];
   if (map.note) notes.push(esc(map.note));
-  if (map.needsVerification) notes.push(`<span class="verify">⚠ Треба звірити: ${esc(map.verificationNotes ?? '')}</span>`);
+  if (map.needsVerification) notes.push(`<span class="verify">${glyph('warn')} Треба звірити: ${esc(map.verificationNotes ?? '')}</span>`);
   $('map-note').innerHTML = notes.join('<br>');
   $('room-panel').hidden = false;
+  $('room-lead').hidden = false;
 
   const weights = effectiveWeights(data.weightDefs, state.roomWeights);
   const ranked = rankRooms(map, state.rooms, weights);
   const scoreById = new Map(ranked.map((r) => [r.room.id, r.score]));
   const topScore = ranked[0]?.score ?? 0;
   const unchecked = ranked.filter((r) => !r.marks.checked).length;
-  $('room-count').textContent = `неперевірено ${unchecked} з ${ranked.length}`;
+  $('room-count').textContent = `Неперевірених кімнат: ${unchecked} з ${ranked.length}`;
 
   renderRoomSuggestion(
     suggestRoom(map, state.rooms, weights),
@@ -227,10 +231,10 @@ export function renderRooms(ctx) {
 
   const top = ranked.filter((r) => r.score > 0).slice(0, 3);
   $('room-top').innerHTML = top.length
-    ? `<span class="hint">Найімовірніші:</span> ${top
+    ? `<span class="note">Найімовірніші</span> ${top
         .map(
           (r) =>
-            `<button type="button" class="chip chip-small" data-action="room-top" data-id="${esc(r.room.id)}">${esc(r.room.name)} · ${r.score}</button>`,
+            `<button type="button" class="btn" data-action="room-top" data-id="${esc(r.room.id)}">${esc(r.room.name)} <b>${r.score}</b></button>`,
         )
         .join(' ')}`
     : '';
@@ -243,7 +247,7 @@ export function renderRooms(ctx) {
   renderSheet(ctx, plan ? map : null);
   if (plan) {
     renderPlan(ctx, map, plan, scoreById, topScore);
-    $('room-hidden-note').textContent = 'Сірі — коридори й проходи, там кімнати привида не буває. План спрощений: розміри приблизні.';
+    $('room-hidden-note').textContent = 'Найтемніші — коридори й проходи, там кімнати привида не буває. План спрощений: розміри приблизні.';
     scrollToExpanded();
     return;
   }
@@ -276,7 +280,7 @@ function scrollToExpanded() {
 
 /**
  * Якщо обрану кімнату закрила панель відміток або край плану, підкрутити сторінку й план.
- * Панель лежить унизу екрана, а на телефоні боком — праворуч від плану.
+ * Панель лежить унизу екрана, а на широкому й на телефоні боком — ліворуч від плану.
  */
 function keepRoomVisible() {
   const GAP = 12;
@@ -289,7 +293,8 @@ function keepRoomVisible() {
   const scroller = g.closest('.plan-scroll');
   const plan = scroller.getBoundingClientRect();
   const top = document.querySelector('.topbar').getBoundingClientRect().bottom;
-  const bottom = panel.left >= plan.right ? window.innerHeight : panel.top;
+  const beside = panel.left >= plan.right || panel.right <= plan.left;
+  const bottom = beside ? window.innerHeight : panel.top;
   scroller.scrollLeft += scrollToFit([room.left, room.right], [plan.left, plan.right], GAP);
   window.scrollBy(0, scrollToFit([room.top, room.bottom], [top, bottom], GAP));
 }
@@ -341,10 +346,8 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
     const m = marksOf(state, room.id);
     const { look, heat } = roomLook(m, scoreById.get(room.id), topScore);
     if (look === 'hot' || look === 'pinned') lightRooms.add(name);
-    const marks = [m.pinned && '📍', m.temp && '❄', m.emf && `ЕМП${m.emf}`, m.activity && `✋${m.activity}`, m.events && `👁${m.events}`, m.checked && '✓']
-      .filter(Boolean)
-      .join(' ');
-    const marksH = marks && label.h >= 2 ? 0.75 : 0;
+    const marks = planMarks(m);
+    const marksH = marks.length && label.h >= 2 ? 0.75 : 0;
     const fitted = fitLabel(name, { w: label.w, h: label.h - marksH });
     const cx = label.x + label.w / 2;
     const lineH = fitted.size * 1.1;
@@ -356,10 +359,7 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
         : fitted.lines
             .map((l, i) => `<text x="${cx}" y="${(top + lineH * (i + 0.8)).toFixed(2)}" font-size="${fitted.size.toFixed(2)}">${esc(l)}</text>`)
             .join('');
-    const marksSize = Math.min(0.62, (label.w - 0.2) / Math.max(1, marks.length * 0.62));
-    const marksText = marks
-      ? `<text class="pr-marks" x="${cx}" y="${(label.y + label.h - (marksH ? 0.3 : 0.12)).toFixed(2)}" font-size="${marksSize.toFixed(2)}">${marks}</text>`
-      : '';
+    const marksText = marksSvg(marks, cx, label.y + label.h - (marksH ? 0.15 : 0.1), label.w - 0.2);
     const shapePath = `<path d="${d}"></path>`;
     if (!room.ghostRoom) {
       return `<g class="pr pr-corridor" data-action="room-corridor" data-id="${esc(name)}"><title>${esc(name)}</title>${shapePath}${text}</g>`;
@@ -420,6 +420,30 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
   </div>`;
 }
 
+/** Відмітки кімнати для плану: [іконка, число]. */
+function planMarks(m) {
+  return [m.pinned && ['pin'], m.temp && ['cold'], m.emf && ['emf', m.emf], m.activity && ['hand', m.activity], m.events && ['eye', m.events], m.checked && ['check']].filter(Boolean);
+}
+
+/** Рядок відміток навколо cx, низом на bottom, не ширший за width (у клітинках). */
+function marksSvg(marks, cx, bottom, width) {
+  if (!marks.length) return '';
+  const GAP = 0.25;
+  const widthOf = ([, number]) => 1 + (number ? 0.05 + String(number).length * 0.55 : 0);
+  const total = marks.reduce((sum, mark) => sum + widthOf(mark), GAP * (marks.length - 1));
+  const size = Math.min(0.58, width / total);
+  let x = 0;
+  const parts = marks.map((mark) => {
+    const [icon, number] = mark;
+    const at = x;
+    x += widthOf(mark) + GAP;
+    return `<g class="pr-icon" transform="translate(${at.toFixed(2)} 0) scale(${(1 / 24).toFixed(4)})">${glyphShape(icon)}</g>${
+      number ? `<text x="${(at + 1.05).toFixed(2)}" y="0.85" font-size="1">${number}</text>` : ''
+    }`;
+  });
+  return `<g class="pr-marks" transform="translate(${(cx - (total * size) / 2).toFixed(2)} ${(bottom - size).toFixed(2)}) scale(${size.toFixed(3)})">${parts.join('')}</g>`;
+}
+
 /** Панель відміток унизу екрана для кімнати, обраної на плані. map = null ховає її. */
 function renderSheet(ctx, map) {
   const sheet = $('room-sheet');
@@ -438,11 +462,12 @@ function renderSheet(ctx, map) {
   const id = esc(found.room.id);
   sheet.innerHTML = `
     <div class="sheet-head">
-      <div class="sheet-title">${esc(found.room.name)} <span class="hint-inline">${esc(found.floor.name)}</span></div>
-      <button type="button" class="btn btn-small" data-action="room-hide" data-id="${id}" aria-label="Закрити панель">✕</button>
+      <div class="sheet-title">${esc(found.room.name)}</div>
+      <div class="sheet-floor">${esc(found.floor.name)}</div>
+      <button type="button" class="btn btn-square" data-action="room-hide" data-id="${id}" aria-label="Закрити панель">${glyph('cross', 20)}</button>
     </div>
     <div class="sheet-grid">
-      <button type="button" class="rc rc-checked${m.checked ? ' rc-on' : ''}" data-action="room-check" data-id="${id}" aria-pressed="${m.checked}">✓ Перевірено</button>
+      <button type="button" class="rc rc-checked${m.checked ? ' rc-on' : ''}" data-action="room-check" data-id="${id}" aria-pressed="${m.checked}">${glyph('check', 18)} Перевірено</button>
       ${controlButtons(ctx, found.room)}
     </div>`;
 }
@@ -502,12 +527,12 @@ function roomItem(ctx, room, score, topScore) {
   if (open) classes.push('room-open');
 
   const chips = [];
-  if (m.pinned) chips.push('<span class="mini mini-pin">📍 тут</span>');
+  if (m.pinned) chips.push(`<span class="mini mini-pin">${glyph('pin')} тут</span>`);
   if (m.closed) chips.push('<span class="mini">закрита</span>');
-  if (m.temp) chips.push(`<span class="mini mini-${m.temp}">${m.temp === 'freezing' ? '❄ мінус' : '❄ холод'}</span>`);
+  if (m.temp) chips.push(`<span class="mini mini-${m.temp}">${glyph('cold')} ${m.temp === 'freezing' ? 'мінус' : 'холод'}</span>`);
   if (m.emf) chips.push(`<span class="mini mini-emf">ЕМП ${m.emf}</span>`);
-  if (m.activity) chips.push(`<span class="mini" title="Взаємодії">✋ ${m.activity}</span>`);
-  if (m.events) chips.push(`<span class="mini" title="Події привида">👁 ${m.events}</span>`);
+  if (m.activity) chips.push(`<span class="mini" title="Взаємодії">${glyph('hand')} ${m.activity}</span>`);
+  if (m.events) chips.push(`<span class="mini" title="Події привида">${glyph('eye')} ${m.events}</span>`);
   const scoreText = m.closed || score === undefined || score === 0 ? '' : `<span class="room-score">${score > 0 ? '+' : ''}${score}</span>`;
 
   const id = esc(room.id);
@@ -525,7 +550,7 @@ function roomItem(ctx, room, score, topScore) {
         ${scoreText}
       </button>
       <button type="button" class="room-check" data-action="room-check" data-id="${id}" aria-pressed="${m.checked}"
-        aria-label="${m.checked ? 'Зняти «перевірено»' : 'Позначити перевіреною'}: ${esc(room.name)}">✓</button>
+        aria-label="${m.checked ? 'Зняти «перевірено»' : 'Позначити перевіреною'}: ${esc(room.name)}">${glyph('check', 20)}</button>
     </li>${controls}`;
 }
 
@@ -543,18 +568,18 @@ function controlButtons(ctx, room) {
     evidenceLinks.push(['emf', shortOf(data.evidenceById.get('emf'), lang)]);
   }
 
-  return `<button type="button" class="rc rc-temp-${m.temp ?? 'none'}" data-action="room-temp" data-id="${id}">🌡 ${TEMP_LABELS[m.temp]}</button>
-        <button type="button" class="rc${m.emf ? ' rc-on' : ''}" data-action="room-emf" data-id="${id}">ЕМП ${m.emf || '—'}</button>
+  return `<button type="button" class="rc${m.pinned ? ' rc-here' : ''}" data-action="room-pin" data-id="${id}" aria-pressed="${m.pinned}">${glyph('pin', 18)} Привид тут</button>
+        <button type="button" class="rc rc-temp-${m.temp ?? 'none'}" data-action="room-temp" data-id="${id}">${evidenceIcon('freezing', 20)} ${TEMP_BUTTONS[m.temp]}</button>
+        <button type="button" class="rc${m.emf ? ' rc-on' : ''}" data-action="room-emf" data-id="${id}">${evidenceIcon('emf', 20)} ЕМП${m.emf ? ` ${m.emf}` : ''}</button>
         <div class="rc-counter">
           <button type="button" class="rc rc-dec" data-action="room-act-dec" data-id="${id}" aria-label="Мінус взаємодія">−</button>
-          <button type="button" class="rc rc-inc" data-action="room-act-inc" data-id="${id}">Взаємодія ${m.activity}</button>
+          <button type="button" class="rc rc-inc" data-action="room-act-inc" data-id="${id}">${glyph('hand', 18)} Взаємодія <b>${m.activity}</b></button>
         </div>
         <div class="rc-counter">
           <button type="button" class="rc rc-dec" data-action="room-ev-dec" data-id="${id}" aria-label="Мінус подія">−</button>
-          <button type="button" class="rc rc-inc" data-action="room-ev-inc" data-id="${id}">Подія ${m.events}</button>
+          <button type="button" class="rc rc-inc" data-action="room-ev-inc" data-id="${id}">${glyph('eye', 18)} Подія <b>${m.events}</b></button>
         </div>
-        <button type="button" class="rc${m.pinned ? ' rc-on' : ''}" data-action="room-pin" data-id="${id}" aria-pressed="${m.pinned}">📍 Привид тут</button>
-        <button type="button" class="rc${m.closed ? ' rc-on' : ''}" data-action="room-close" data-id="${id}" aria-pressed="${m.closed}">Закрита</button>
+        <button type="button" class="rc rc-close${m.closed ? ' rc-on' : ''}" data-action="room-close" data-id="${id}" aria-pressed="${m.closed}">Закрита</button>
         ${evidenceLinks
           .map(
             ([ev, label]) =>

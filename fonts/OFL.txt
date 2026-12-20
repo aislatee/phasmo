@@ -1,9 +1,12 @@
-Phasmo Serif and Phasmo Sans are subsets (Latin and Cyrillic, WOFF) of
-Linux Libertine G SemiBold and Linux Biolinum G Regular, renamed because they are modified versions.
+phasmo-wall-800.woff and phasmo-sans-400.woff are modified versions (subsets: Latin and Cyrillic,
+fewer weights, standard instead of Bulgarian Cyrillic letterforms, WOFF) of Sofia Sans Extra Condensed and Sofia Sans Semi Condensed.
 
-Original fonts: Linux Libertine by Philipp H. Poll, Sept 2003-2011,
-under GPL with font exception and OFL. Graphite version: Laszlo Nemeth, 2011-07-19.
-Used and distributed here under the SIL Open Font License, Version 1.1:
+Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1, copied below.
+It is also available with a FAQ at https://scripts.sil.org/OFL
+
+SIL Open Font License, Version 1.1:
 
 SIL Open Font
 License Version 1.1 – 26 February 2007
