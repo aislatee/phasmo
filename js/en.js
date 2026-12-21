@@ -129,8 +129,8 @@ export const EN = {
   'решта ({n})': 'the rest ({n})',
   'полюють не раніше ніж через': 'can hunt no sooner than',
   'нове полювання не раніше ніж через': 'new hunt no sooner than',
-  'вище 50% полюють лише {names}': 'only these hunt above 50%: {names}',
-  'вище 50% не полюють {names}': 'these do not hunt above 50%: {names}',
+  'вище {limit}% полюють лише {names}': 'only these hunt above {limit}%: {names}',
+  'вище {limit}% не полюють {names}': 'these do not hunt above {limit}%: {names}',
   'так може лише {names}': 'only {names} can do this',
   'так можуть усі, крім {names}': 'all can do this except {names}',
 

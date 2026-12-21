@@ -41,7 +41,7 @@ function specs(ctx) {
   const named = namer(ctx);
   return data.timers.map((def) => {
     const spec = timerSpec(def, { difficulty, mapSize });
-    return { ...spec, title: t(spec.title), note: spec.note && t(spec.note), hint: named(spec.hint), markers: spec.markers.map((m) => ({ ...m, text: named(m.text) })) };
+    return { ...spec, title: t(spec.title), short: t(def.short ?? def.title), note: spec.note && t(spec.note), hint: named(spec.hint), markers: spec.markers.map((m) => ({ ...m, text: named(m.text) })) };
   });
 }
 
@@ -56,17 +56,20 @@ export function handleScenarioAction(ctx, action, id) {
       return ctx.update(() => delete state.timers[id]);
     case 'timer-hunt': {
       // «Полювання почалось»: записати, через скільки секунд від старту таймера (з кількох полювань
-      // лишається найшвидше), зупинити його й одразу запустити таймер полювання.
-      const def = ctx.data.timers.find((t) => t.id === id);
-      const startedAt = state.timers[id];
-      if (!def?.records || !startedAt) return false;
-      delete lastPassed[id];
+      // лишається найшвидше), зупинити його й одразу запустити таймер полювання. Якщо йдуть і «Пахощі»,
+      // і «Пауза», полювання стосується обох, хоч на якій картці натиснули.
+      const recording = ctx.data.timers.filter((def) => def.records && state.timers[def.id]);
+      if (!recording.some((def) => def.id === id)) return false;
+      const now = Date.now();
+      for (const def of recording) delete lastPassed[def.id];
       lastPassed.hunt = 0;
       return ctx.update(() => {
-        const after = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
-        state.obs[def.records] = mergeHuntTime(ctx.data.ghosts, def.records, state.obs[def.records], after);
-        delete state.timers[id];
-        state.timers.hunt = Date.now();
+        for (const def of recording) {
+          const after = Math.max(0, Math.round((now - state.timers[def.id]) / 1000));
+          state.obs[def.records] = mergeHuntTime(ctx.data.ghosts, def.records, state.obs[def.records], after);
+          delete state.timers[def.id];
+        }
+        state.timers.hunt = now;
       });
     }
     case 'hunt-end':
@@ -221,22 +224,22 @@ function tick(ctx) {
   // нова кнопка забрала б фокус і натискання, яке саме триває.
   const strip = $('timer-strip');
   strip.hidden = running.length === 0;
-  const ids = running.map(({ spec }) => spec.id).join();
-  if (strip.dataset.timers !== ids) {
-    strip.dataset.timers = ids;
+  const names = running.map(({ spec }) => spec.short).join();
+  if (strip.dataset.timers !== names) {
+    strip.dataset.timers = names;
     strip.innerHTML = running
       .map(({ spec }) => {
         // Полювання в шапці відкриває великий екран, решта — вкладку з таймерами.
         const action = spec.id === 'hunt' ? 'data-action="hunt-show"' : 'data-action="go" data-id="timers"';
-        return `<button type="button" class="strip-item" ${action}></button>`;
+        return `<button type="button" class="strip-item" ${action}><span class="strip-name">${esc(spec.short)}</span> <span class="strip-time"></span></button>`;
       })
       .join('');
   }
-  running.forEach(({ spec, st }, i) => {
-    const item = strip.children[i];
-    const text = `${spec.title} ${formatTime(st.elapsed)}`;
-    if (item.textContent !== text) item.textContent = text;
-    item.classList.toggle('strip-done', st.done);
+  const times = strip.querySelectorAll('.strip-time');
+  running.forEach(({ st }, i) => {
+    const text = formatTime(st.elapsed);
+    if (times[i] && times[i].textContent !== text) times[i].textContent = text;
+    strip.children[i].classList.toggle('strip-done', st.done);
   });
 
   const hunt = running.find((r) => r.spec.id === 'hunt');

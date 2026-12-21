@@ -1,6 +1,6 @@
 // Service worker: щоб сторінка працювала без мережі.
 // Стратегія «спершу мережа»: свіжі файли, коли мережа є (оновлення даних видно одразу),
-// і кеш, коли мережі немає або вона не відповідає за NETWORK_TIMEOUT_MS. Файли завантажуються кроками
+// і кеш, коли мережі немає, вона не відповідає за NETWORK_TIMEOUT_MS або сервер відповів помилкою. Файли завантажуються кроками
 // (сторінка → app.js → його модулі → дані), тож на мовчазну мережу сторінка чекає один раз, а не щокроку.
 //
 // Файли різних версій не змішуються. У кеші лише одна версія. Файл іншої версії (її видно з ?v=
@@ -14,7 +14,7 @@
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v47';
+const CACHE_VERSION = 'phasmo-v48';
 const NETWORK_TIMEOUT_MS = 3000;
 const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 
@@ -96,20 +96,25 @@ self.addEventListener('fetch', (event) => {
 async function openPage(event) {
   const cache = await caches.open(CACHE_VERSION);
   const key = cacheKey(event.request);
+  let response;
   try {
     // Запит навігації не можна скопіювати з новими параметрами — беремо лише адресу.
-    const response = await withTimeout(
+    response = await withTimeout(
       (signal) => fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin', signal }),
       NETWORK_TIMEOUT_MS,
     );
-    if (response.ok) event.waitUntil(keepPage(cache, key, response.clone()));
-    return response;
+    if (response.ok) {
+      event.waitUntil(keepPage(cache, key, response.clone()));
+      return response;
+    }
   } catch {
-    const page = (await cache.match(key)) ?? (await cache.match('index.html'));
-    if (!page) return notCached();
-    if (event.resultingClientId) pagesFromCache.add(event.resultingClientId);
-    return page;
+    /* мережа не відповіла */
   }
+  // Сервер відповів помилкою: віддати її, лише якщо самої цієї сторінки в кеші немає.
+  const page = (await cache.match(key)) ?? (response ? undefined : await cache.match('index.html'));
+  if (!page) return response ?? notCached();
+  if (event.resultingClientId) pagesFromCache.add(event.resultingClientId);
+  return page;
 }
 
 /** Сторінку нової версії в старий кеш не класти: її файлів там немає. Новий кеш збере новий service worker. */
@@ -139,7 +144,8 @@ async function loadFile({ request, clientId }) {
   }
   try {
     const response = await withTimeout((signal) => revalidate(request, signal), NETWORK_TIMEOUT_MS);
-    if (response.ok) cache.put(key, response.clone());
+    if (!response.ok) return (await cache.match(key)) ?? response; // помилка сервера, а в кеші файл цієї ж версії
+    cache.put(key, response.clone());
     return response;
   } catch {
     pagesWithoutNetwork.add(clientId);

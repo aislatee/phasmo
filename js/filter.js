@@ -165,13 +165,31 @@ export function filterGhosts(ghosts, state, evidenceCount) {
 }
 
 /**
+ * Глузд, вище якого полює лише частина привидів. Звичні 50%, якщо вони розрізняють; інакше поріг,
+ * який ділить список найрівніше. null — пороги в усіх однакові.
+ */
+function sanityLimit(ghosts) {
+  const limits = [...new Set(ghosts.map((g) => g.hunt.maxSanity))].sort((a, b) => a - b);
+  const highest = limits.pop();
+  if (!limits.length) return null;
+  if (limits[0] <= 50 && highest > 50) return 50;
+  const largerPart = (limit) => {
+    const above = ghosts.filter((g) => g.hunt.maxSanity > limit).length;
+    return Math.max(above, ghosts.length - above);
+  };
+  return limits.reduce((best, limit) => (largerPart(limit) < largerPart(best) ? limit : best));
+}
+
+/**
  * Які перевірки поведінки ще можуть розділити привидів, що лишились.
- * Повертає [{ id, groups: [{ value, ghosts }] }] — групи за значенням, від меншого.
+ * Повертає [{ id, groups: [{ value, ghosts }] }] — групи за значенням, від меншого;
+ * для глузду ще й limit: група 1 полює і вище нього, група 0 — ні.
  * Перевірку, яку вже зроблено (є спостереження чи позначка), не пропонує.
  */
 export function suggestBehaviorTests(remaining, state) {
   if (remaining.length < 2) return [];
   const obs = state.obs ?? {};
+  const limit = sanityLimit(remaining);
   const tests = [];
   const groupBy = (pick) => {
     const map = new Map();
@@ -185,11 +203,11 @@ export function suggestBehaviorTests(remaining, state) {
   const add = (id, done, pick) => {
     if (done) return;
     const groups = groupBy(pick);
-    if (groups.length > 1) tests.push({ id, groups });
+    if (groups.length > 1) tests.push(id === 'huntSanity' ? { id, limit, groups } : { id, groups });
   };
   add('incense', obs.incenseHuntAt != null, (g) => g.hunt.incenseSeconds);
   add('cooldown', obs.cooldownHuntAt != null, (g) => g.hunt.cooldownSeconds);
-  add('huntSanity', obs.huntSanity != null, (g) => (g.hunt.maxSanity > 50 ? 1 : 0));
+  add('huntSanity', obs.huntSanity != null, (g) => (g.hunt.maxSanity > limit ? 1 : 0));
   for (const f of BEHAVIOR_FILTERS) add(f.id, state.behavior?.[f.id], (g) => (f.matches(g) ? 1 : 0));
   return tests;
 }

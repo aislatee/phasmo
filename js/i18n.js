@@ -147,9 +147,10 @@ export function formatBehaviorTest(test, lang) {
   const no = test.groups.find((g) => g.value === 0)?.ghosts ?? [];
   const title = t(TEST_TITLES[test.id] ?? BEHAVIOR_LABELS[test.id]);
   if (test.id === 'huntSanity') {
+    const { limit = 50 } = test;
     return {
       title,
-      detail: yes.length <= no.length ? t('вище 50% полюють лише {names}', { names: names(yes) }) : t('вище 50% не полюють {names}', { names: names(no) }),
+      detail: yes.length <= no.length ? t('вище {limit}% полюють лише {names}', { limit, names: names(yes) }) : t('вище {limit}% не полюють {names}', { limit, names: names(no) }),
     };
   }
   return {

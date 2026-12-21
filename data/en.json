@@ -247,6 +247,7 @@
     "Більшість привидів можуть полювати": "Most ghosts can hunt",
     "{spirit} може полювати": "{spirit} can hunt",
     "Пауза між полюваннями": "Hunt cooldown",
+    "Пауза": "Cooldown",
     "Запусти, коли полювання закінчилось або розп'яття його зупинило. Почалось нове — натисни «Полювання почалось».": "Start it when a hunt ends or a crucifix stops it. When a new one starts, tap “Hunt started”.",
     "{demon} може полювати знову": "{demon} can hunt again",
     "Будь-який привид може полювати знову": "Any ghost can hunt again",
