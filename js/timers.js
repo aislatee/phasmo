@@ -1,4 +1,4 @@
-// Чиста логіка таймерів і сценарію. Без DOM; час передається параметром.
+// Чиста логіка таймерів. Без DOM; час передається параметром.
 
 /**
  * Конкретний таймер з урахуванням складності й розміру карти.
@@ -106,18 +106,4 @@ export function formatTime(seconds) {
   const s = Math.max(0, Math.floor(seconds));
   const m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, '0')}`;
-}
-
-/** Скільки кроків сценарію виконано: загалом і по фазах. */
-export function scenarioProgress(phases, doneIds) {
-  const done = new Set(doneIds);
-  const byPhase = phases.map((p) => ({
-    id: p.id,
-    total: p.steps.length,
-    done: p.steps.filter((s) => done.has(s.id)).length,
-  }));
-  const total = byPhase.reduce((a, p) => a + p.total, 0);
-  const doneCount = byPhase.reduce((a, p) => a + p.done, 0);
-  const current = byPhase.find((p) => p.done < p.total)?.id ?? null;
-  return { total, done: doneCount, byPhase, current };
 }

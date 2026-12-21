@@ -196,7 +196,6 @@ h3 { font-size: 1.1875rem; }
 .rest > * + * { margin-top: 44px; }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.section-count { color: var(--haze); }
 h2 + .hint { margin-top: 2px; }
 
 .btn { min-height: var(--tap); padding: 8px 14px; border-radius: var(--r); background: var(--plate); font-weight: 600; }
@@ -504,22 +503,10 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 .lead .timer .timer-hunt { width: 100%; margin-top: 12px; background: var(--brick); color: var(--ink); }
 .timer-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 6px 0 10px; }
 
-.phase { margin-top: 26px; }
-.phase-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
-.phase-count { font-weight: 400; font-size: 1.0625rem; color: var(--haze); white-space: nowrap; }
-.phase-current .phase-title { font-size: 1.375rem; }
-.phase-done .phase-title { color: var(--haze); }
-.step-row { display: flex; align-items: flex-start; gap: 2px; }
-.step-check { flex: none; width: var(--tap); min-height: var(--tap); margin-left: -11px; display: grid; place-items: center; position: relative; color: var(--ink); border-radius: var(--r); }
-.step-check::before { content: ''; position: absolute; width: 26px; height: 26px; border-radius: 7px; background: var(--plate); box-shadow: inset 0 0 0 2px var(--dim); }
-.step-check .glyph { position: relative; }
-.step-done .step-check::before { background: var(--marker); box-shadow: none; }
-.step-text { flex: 1; min-width: 0; min-height: var(--tap); padding: 11px 0; text-align: left; line-height: 1.3; border-radius: var(--r); }
-.step-done .step-text { color: var(--haze); }
-.step .link { flex: none; min-height: var(--tap); margin-left: 8px; }
-.step-tip { margin: 0 0 10px 39px; color: var(--haze); max-width: 62ch; }
-
 .notes { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--plate); line-height: 1.4; resize: vertical; }
+
+.tips { display: grid; gap: 14px; margin: 10px 0 18px; padding: 0; list-style: none; }
+.tips li { max-width: 62ch; }
 
 /* ---------- Полювання на весь екран ---------- */
 

@@ -107,14 +107,14 @@ async function init() {
   storage = browserStorage();
   applyLang(savedLang(storage));
   try {
-    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, scenarioFile, plansFile, cursedFile, enFile] = await Promise.all([
+    const [ghostsFile, evidenceFile, difficultyFile, mapsFile, weightsFile, timersFile, tipsFile, plansFile, cursedFile, enFile] = await Promise.all([
       loadJson('data/ghosts.json'),
       loadJson('data/evidence.json'),
       loadJson('data/difficulty.json'),
       loadJson('data/maps.json'),
       loadJson('data/room-weights.json'),
       loadJson('data/timers.json'),
-      loadJson('data/scenario.json'),
+      loadJson('data/tips.json'),
       loadJson('data/plans.json'),
       loadJson('data/cursed.json'),
       loadJson('data/en.json'),
@@ -130,7 +130,7 @@ async function init() {
       maps: mapsFile.maps,
       weightDefs: weightsFile.weights,
       timers: timersFile.timers,
-      phases: scenarioFile.phases,
+      tips: tipsFile.tips,
       plans: plansFile.plans,
       cursed: cursedFile,
     };
@@ -154,7 +154,6 @@ async function init() {
       mapIds: data.maps.map((m) => m.id),
       weightKeys: Object.keys(data.weightDefs),
       timerIds: data.timers.map((t) => t.id),
-      stepIds: data.phases.flatMap((p) => p.steps.map((s) => s.id)),
     },
   );
   document.addEventListener('click', onClick);

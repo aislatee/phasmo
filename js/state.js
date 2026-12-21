@@ -4,7 +4,7 @@ import { EVIDENCE_STATES, BEHAVIOR_FILTERS } from './filter.js';
 import { normalizeMarks } from './rooms.js';
 
 export const STORAGE_KEY = 'phasmo-helper:v1';
-export const TABS = ['ghost', 'room', 'scenario'];
+export const TABS = ['ghost', 'room', 'scenario']; // scenario — вкладка «Таймери»
 const MAX_NOTES = 20000;
 
 /** localStorage або null, якщо браузер його не дає: із забороною на дані сайтів падає вже саме звернення. */
@@ -47,7 +47,6 @@ export function createInitialState(evidenceIds, previous) {
     rooms: {},
     roomWeights: { ...(previous?.roomWeights ?? {}) },
     timers: {}, // id таймера → мітка часу старту (мс)
-    scenario: [], // id виконаних кроків
     notes: '',
   };
 }
@@ -60,10 +59,10 @@ export function resetInvestigation(state, evidenceIds) {
 /**
  * Читає стан і відкидає все невідоме або пошкоджене,
  * щоб старі чи зіпсовані дані не ламали сторінку.
- * options: { mapIds, weightKeys, timerIds, stepIds } — допустимі id для перевірки.
+ * options: { mapIds, weightKeys, timerIds } — допустимі id для перевірки.
  */
 export function loadState(storage, evidenceIds, difficultyIds, ghostIds, options = {}) {
-  const { mapIds = [], weightKeys = [], timerIds = [], stepIds = [] } = options;
+  const { mapIds = [], weightKeys = [], timerIds = [] } = options;
   const base = createInitialState(evidenceIds);
   let saved;
   try {
@@ -114,9 +113,6 @@ export function loadState(storage, evidenceIds, difficultyIds, ghostIds, options
   for (const id of timerIds) {
     const v = saved.timers?.[id];
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) base.timers[id] = v;
-  }
-  if (Array.isArray(saved.scenario)) {
-    base.scenario = saved.scenario.filter((id) => stepIds.includes(id));
   }
   if (typeof saved.notes === 'string') base.notes = saved.notes.slice(0, MAX_NOTES);
   return base;

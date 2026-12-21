@@ -1,5 +1,5 @@
 // Англійські тексти сторінки. Ключ — український рядок із коду або index.html, слово в слово.
-// Змінив український рядок — зміни ключ і переклад тут. Тексти з даних (привиди, сценарій, таймери) — у data/en.json.
+// Змінив український рядок — зміни ключ і переклад тут. Тексти з даних (привиди, таймери, підказки) — у data/en.json.
 // Лапки “ ”, а не прямі: рядки потрапляють і в атрибути. Повноту перевіряє tests/english.test.js.
 
 export const EN = {
@@ -11,7 +11,6 @@ export const EN = {
   'Розділи': 'Sections',
   'Привид': 'Ghost',
   'Кімната': 'Room',
-  'Сценарій': 'Walkthrough',
   'Не вимикати екран': 'Keep the screen on',
   'Екран не вимикається. Натисни, щоб вимкнути.': 'The screen stays on. Tap to turn this off.',
   'Увімкнено, але браузер поки не дав заборонити вимкнення екрана.': 'On, but the browser has not allowed keeping the screen awake yet.',
@@ -205,14 +204,11 @@ export const EN = {
   'Шукай кімнату, холоднішу за інші. Зі ввімкненим щитком звичайні кімнати прогріваються до 20 °C.': 'Look for a room colder than the others. With the breaker on, normal rooms warm up to 20 °C.',
   'Термометр I рівня повільний: постій у кімнаті 15–20 с.': 'The tier I thermometer is slow: stay in the room for 15–20 s.',
 
-  // Сценарій і таймери
+  // Таймери, нотатки, підказки
   'Таймери': 'Timers',
-  'Натисни на крок, щоб побачити підказку.': 'Tap a step to see a tip.',
   'Нотатки': 'Notes',
+  'Підказки': 'Tips',
   "Ім'я привида, що бачив, де, о котрій…": 'Ghost name, what you saw, where and when…',
-  '{done} з {total}': '{done} of {total}',
-  'Зняти позначку: {step}': 'Unmark: {step}',
-  'Виконано: {step}': 'Done: {step}',
   'Найшвидше полювання: через {time}.': 'Fastest hunt: after {time}.',
   'До привидів': 'To the ghosts',
   'Старт': 'Start',

@@ -1,12 +1,10 @@
-// Вкладка «Сценарій»: таймери, покроковий чекліст, нотатки. Плюс смужка таймерів у шапці.
+// Вкладка «Таймери»: таймери, нотатки, підказки. Плюс смужка таймерів у шапці.
+// id вкладки лишився «scenario» з часів покрокового сценарію: він записаний у збереженому стані гравців.
 
-import { timerSpec, timerStatus, formatTime, scenarioProgress, huntPhase, isHuntForgotten } from './timers.js';
+import { timerSpec, timerStatus, formatTime, huntPhase, isHuntForgotten } from './timers.js';
 import { $, esc } from './dom.js';
 import { mergeHuntTime } from './filter.js';
 import { seconds, t, withNames } from './i18n.js';
-import { glyph } from './icons.js';
-
-const LINK_LABELS = { ghost: 'Привид', room: 'Кімната', timers: 'Таймери' };
 
 let lastPassed = {}; // id таймера → скільки позначок уже пройдено (для вібрації)
 let huntCollapsedFor = null; // мітка старту полювання, для якого великий екран згорнуто
@@ -14,7 +12,6 @@ let huntOpenedAt = 0; // коли гравець востаннє сам від�
 let lastHuntPhase = null;
 let huntLevel = null; // { spec, startedAt } полювання на великому екрані
 let levelFrame = 0; // запитаний кадр для рівня, 0 — кадрів не просимо
-let openTips = new Set();
 
 /** ctx: { state, data, update(mutator), render(), save(), goTab(tab) } */
 export function bindScenarioView(ctx) {
@@ -87,16 +84,8 @@ export function handleScenarioAction(ctx, action, id) {
       huntCollapsedFor = null;
       huntOpenedAt = Date.now();
       return tick(ctx);
-    case 'step':
-      return ctx.update(() => {
-        state.scenario = state.scenario.includes(id) ? state.scenario.filter((x) => x !== id) : [...state.scenario, id];
-      });
-    case 'step-tip':
-      if (openTips.has(id)) openTips.delete(id);
-      else openTips.add(id);
-      return ctx.render();
     case 'go':
-      // Таймери — перша панель вкладки «Сценарій», тож досить відкрити вкладку зверху.
+      // «timers» — назва в посиланнях, «scenario» — id тієї самої вкладки.
       return ctx.goTab(id === 'timers' ? 'scenario' : id);
     default:
       return false;
@@ -110,8 +99,6 @@ export const SCENARIO_ACTIONS = [
   'hunt-end',
   'hunt-hide',
   'hunt-show',
-  'step',
-  'step-tip',
   'go',
 ];
 
@@ -126,38 +113,13 @@ export function renderScenario(ctx) {
     .map((spec) => timerCard(spec, timerStatus(spec, state.timers[spec.id] ?? null, now), state.obs))
     .join('');
 
-  const progress = scenarioProgress(data.phases, state.scenario);
-  $('scenario-count').textContent = t('{done} з {total}', progress);
-  const done = new Set(state.scenario);
   const named = namer(ctx);
-  $('scenario').innerHTML = data.phases
-    .map((phase, i) => {
-      const p = progress.byPhase[i];
-      const current = progress.current === phase.id;
-      return `<div class="phase${current ? ' phase-current' : ''}${p.done === p.total ? ' phase-done' : ''}">
-        <h3 class="phase-title"><span>${i + 1}. ${esc(t(phase.title))}</span> <span class="phase-count">${t('{done} з {total}', p)}</span></h3>
-        <ul class="steps">${phase.steps.map((s) => stepItem({ ...s, text: named(s.text), tip: s.tip && named(s.tip) }, done.has(s.id))).join('')}</ul>
-      </div>`;
-    })
-    .join('');
+  $('tips').innerHTML = data.tips.map((tip) => `<li>${esc(named(tip))}</li>`).join('');
 
   const notes = $('notes');
   if (document.activeElement !== notes && notes.value !== state.notes) notes.value = state.notes;
 
   tick(ctx);
-}
-
-function stepItem(step, isDone) {
-  const open = openTips.has(step.id);
-  return `<li class="step${isDone ? ' step-done' : ''}">
-    <div class="step-row">
-      <button type="button" class="step-check" data-action="step" data-id="${esc(step.id)}" aria-pressed="${isDone}"
-        aria-label="${esc(t(isDone ? 'Зняти позначку: {step}' : 'Виконано: {step}', { step: step.text }))}">${isDone ? glyph('check', 20) : ''}</button>
-      <button type="button" class="step-text" data-action="step-tip" data-id="${esc(step.id)}" aria-expanded="${open}">${esc(step.text)}</button>
-      ${step.link ? `<button type="button" class="link" data-action="go" data-id="${step.link}">${t(LINK_LABELS[step.link])}</button>` : ''}
-    </div>
-    ${open && step.tip ? `<p class="step-tip">${esc(step.tip)}</p>` : ''}
-  </li>`;
 }
 
 export function timerCard(spec, st, obs) {
