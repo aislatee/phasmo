@@ -96,3 +96,6 @@ export function keepFocus(redraw, doc = document) {
   [box, doc.querySelector('#tabs [aria-pressed="true"]')].some((el) => focusOn(doc, el));
   return result;
 }
+
+/** Шкала з поділок: світлих n із total. */
+export const scale = (n, total) => Array.from({ length: total }, (_, i) => (i < n ? '<i class="on"></i>' : '<i></i>')).join('');

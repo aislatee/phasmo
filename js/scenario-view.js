@@ -54,6 +54,9 @@ export function handleScenarioAction(ctx, action, id) {
     case 'timer-stop':
       delete lastPassed[id];
       return ctx.update(() => delete state.timers[id]);
+    case 'timer-show':
+      document.querySelector(`.timer[data-timer="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
+      return true;
     case 'timer-hunt': {
       // «Полювання почалось»: записати, через скільки секунд від старту таймера (з кількох полювань
       // лишається найшвидше), зупинити його й одразу запустити таймер полювання. Якщо йдуть і «Пахощі»,
@@ -98,6 +101,7 @@ export function handleScenarioAction(ctx, action, id) {
 export const SCENARIO_ACTIONS = [
   'timer-start',
   'timer-stop',
+  'timer-show',
   'timer-hunt',
   'hunt-end',
   'hunt-hide',
@@ -112,9 +116,10 @@ export function renderScenario(ctx) {
   const list = specs(ctx);
   const now = Date.now();
 
-  $('timers').innerHTML = list
-    .map((spec) => timerCard(spec, timerStatus(spec, state.timers[spec.id] ?? null, now), state.obs))
-    .join('');
+  const rows = list.map((spec) => [spec, timerStatus(spec, state.timers[spec.id] ?? null, now)]);
+  $('timers').innerHTML = `<div class="pads">${rows.map(([spec, st]) => timerPad(spec, st)).join('')}</div>
+    ${rows.map(([spec, st]) => timerCard(spec, st, state.obs)).join('')}`;
+  $('timers-help').innerHTML = list.map((spec) => `<li><b>${esc(spec.title)}</b> ${esc(spec.note ?? spec.hint)}</li>`).join('');
 
   const named = namer(ctx);
   $('tips').innerHTML = data.tips.map((tip) => `<li>${esc(named(tip))}</li>`).join('');
@@ -125,29 +130,35 @@ export function renderScenario(ctx) {
   tick(ctx);
 }
 
+/** Кнопка таймера. Стоїть завжди на своєму місці: запущена світиться й показує час, повторний дотик веде до подробиць. */
+function timerPad(spec, st) {
+  const id = esc(spec.id);
+  const classes = ['pad', `pad-${id}`];
+  if (spec.records) classes.push('pad-big');
+  const name = `<span class="pad-name">${esc(spec.short)}</span>`;
+  if (st.running) {
+    const action = spec.id === 'hunt' ? 'hunt-show' : 'timer-show';
+    return `<button type="button" class="${classes.join(' ')} pad-on" data-pad="${id}" data-action="${action}" data-id="${id}">${name}<span class="pad-time"></span></button>`;
+  }
+  if (spec.disabled) return `<div class="${classes.join(' ')} pad-off" data-pad="${id}">${name}<span class="pad-sub">${t('не потрібна')}</span></div>`;
+  const summary = spec.markers.map((m) => formatTime(m.at)).join(', ');
+  return `<button type="button" class="${classes.join(' ')}" data-pad="${id}" data-action="timer-start" data-id="${id}">${name}${
+    summary ? `<span class="pad-sub">${summary}</span>` : ''
+  }</button>`;
+}
+
+const BAR_STEPS = [1, 5, 10, 30]; // скільки секунд в одній поділці смужки
+const barParts = (duration) => Math.round(duration / (BAR_STEPS.find((s) => duration / s <= 60) ?? 60));
+
+/** Подробиці запущеного таймера. У незапущеного лишається тільки записаний час полювання. */
 export function timerCard(spec, st, obs) {
   const id = esc(spec.id);
-  const recorded = spec.records ? obs?.[spec.records] : null;
-  const recordedLine =
-    recorded !== null && recorded !== undefined
-      ? `<p class="timer-recorded">${t('Найшвидше полювання: через {time}.', { time: seconds(recorded) })}
-          <button type="button" class="link" data-action="go" data-id="ghost">${t('До привидів')}</button></p>`
-      : '';
-  if (spec.disabled && !st.running) {
-    return `<div class="timer timer-disabled"><div class="timer-head"><span class="timer-title">${esc(spec.title)}</span></div>
-      <p class="hint">${esc(spec.note)}</p></div>`;
-  }
   if (!st.running) {
-    // Незапущений таймер — компактний рядок, щоб на телефоні всі вміщались на екран.
-    const summary = spec.markers.map((m) => formatTime(m.at)).join(', ');
-    return `<div class="timer timer-idle" data-timer="${id}">
-      <div class="timer-head">
-        <span class="timer-title">${esc(spec.title)}${summary ? ` <span class="hint-inline">${summary}</span>` : ''}</span>
-        <button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">${t('Старт')}</button>
-      </div>
-      ${recordedLine}
-      <p class="hint">${esc(spec.note ?? spec.hint)}</p>
-    </div>`;
+    const recorded = spec.records ? obs?.[spec.records] : null;
+    return recorded === null || recorded === undefined
+      ? ''
+      : `<p class="timer-recorded"><b>${esc(spec.short)}</b>. ${t('Найшвидше полювання: через {time}.', { time: seconds(recorded) })}
+          <button type="button" class="link" data-action="go" data-id="ghost">${t('До привидів')}</button></p>`;
   }
   const ticks = spec.duration
     ? spec.markers
@@ -160,10 +171,9 @@ export function timerCard(spec, st, obs) {
     .join('');
   return `<div class="timer" data-timer="${id}">
     <div class="timer-head">
-      <span class="timer-title">${esc(spec.title)}</span>
-      <span class="timer-time" data-t="time">0:00</span>
+      <h3 class="timer-title">${esc(spec.title)}</h3>
     </div>
-    ${spec.duration ? `<div class="timer-bar"><div class="timer-fill" data-t="fill"></div>${ticks}</div>` : ''}
+    ${spec.duration ? `<div class="timer-bar" style="--parts:${barParts(spec.duration)}"><div class="timer-fill" data-t="fill"></div>${ticks}</div>` : ''}
     ${marks ? `<ul class="timer-marks">${marks}</ul>` : ''}
     <div class="timer-next" data-t="next"></div>
     ${
@@ -175,7 +185,7 @@ export function timerCard(spec, st, obs) {
       ${spec.disabled ? '' : `<button type="button" class="btn timer-start" data-action="timer-start" data-id="${id}">${t('Заново')}</button>`}
       <button type="button" class="btn" data-action="timer-stop" data-id="${id}">${t('Стоп')}</button>
     </div>
-    <p class="hint">${esc(spec.note ?? spec.hint)}</p>
+    ${spec.note ? `<p class="hint">${esc(spec.note)}</p>` : ''}
   </div>`;
 }
 
@@ -191,11 +201,12 @@ function tick(ctx) {
     const st = timerStatus(spec, startedAt, now);
     if (st.running) running.push({ spec, st });
 
+    const pad = st.running && document.querySelector(`[data-pad="${CSS.escape(spec.id)}"] .pad-time`);
+    if (pad) pad.textContent = formatTime(st.elapsed);
     const card = document.querySelector(`.timer[data-timer="${CSS.escape(spec.id)}"]`);
     if (card && st.running) {
       card.classList.toggle('timer-running', st.running && !st.done);
       card.classList.toggle('timer-finished', st.done);
-      card.querySelector('[data-t="time"]').textContent = formatTime(st.elapsed);
       const fill = card.querySelector('[data-t="fill"]');
       if (fill) fill.style.width = `${st.progress * 100}%`;
       for (const li of card.querySelectorAll('.timer-marks li')) {
@@ -223,7 +234,8 @@ function tick(ctx) {
   // Кнопки в шапці створюємо, лише коли змінився набір таймерів, а щосекунди міняємо тільки текст:
   // нова кнопка забрала б фокус і натискання, яке саме триває.
   const strip = $('timer-strip');
-  strip.hidden = running.length === 0;
+  // На вкладці «Таймери» смужки немає: час стоїть на кнопках, а поява смужки зсувала б їх під пальцем.
+  strip.hidden = running.length === 0 || state.tab === 'scenario';
   const names = running.map(({ spec }) => spec.short).join();
   if (strip.dataset.timers !== names) {
     strip.dataset.timers = names;
@@ -265,7 +277,10 @@ function updateHuntOverlay(spec, st, startedAt) {
     if (visible) overlay.focus({ preventScroll: true }); // інакше фокус лишиться під цим екраном
     // Tab не має виводити на те, чого під екраном не видно. Смужка «Повернути» — над ним, її не чіпаємо.
     for (const id of ['topbar', 'app', 'footer']) $(id).inert = visible;
-    if (keyboardInside && !visible) ($('timer-strip').querySelector('[data-action="hunt-show"]') ?? $('timer-strip').querySelector('button'))?.focus();
+    if (keyboardInside && !visible) {
+      const timers = $($('timer-strip').hidden ? 'timers' : 'timer-strip');
+      (timers.querySelector('[data-action="hunt-show"]') ?? timers.querySelector('button'))?.focus();
+    }
   }
   if (!visible) {
     lastHuntPhase = null;

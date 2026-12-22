@@ -2,7 +2,7 @@
 
 import { resolveMap, cursedPlaces, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf, setPinned, setClosed } from './rooms.js';
 import { planFor, buildFloor, fitLabel, scrollToFit } from './plan.js';
-import { $, esc } from './dom.js';
+import { $, esc, scale } from './dom.js';
 import { showToast } from './toast.js';
 import { nameOf, shortOf, t, temperatureHint } from './i18n.js';
 import { evidenceIcon, glyph, glyphShape } from './icons.js';
@@ -227,7 +227,9 @@ export function renderRooms(ctx) {
   const scoreById = new Map(ranked.map((r) => [r.room.id, r.score]));
   const topScore = ranked[0]?.score ?? 0;
   const unchecked = ranked.filter((r) => !r.marks.checked).length;
-  $('room-count').textContent = t('Неперевірених кімнат: {n} з {total}', { n: unchecked, total: ranked.length });
+  const checked = ranked.length - unchecked;
+  $('room-count').innerHTML = `<p>${t('Перевірено')} <span class="tally-count">${checked}</span> ${t('з {total}', { total: ranked.length })}</p>
+    <div class="tally-scale" aria-hidden="true">${scale(checked, ranked.length)}</div>`;
 
   renderRoomSuggestion(
     suggestRoom(map, state.rooms, weights),
@@ -248,7 +250,8 @@ export function renderRooms(ctx) {
   for (const b of document.querySelectorAll('[data-action="room-view"]')) {
     b.setAttribute('aria-pressed', String(b.dataset.id === state.roomView));
   }
-  $('plan-bar').hidden = !plan;
+  for (const b of document.querySelectorAll('[data-action="room-zoom"]')) b.hidden = !plan;
+  $('plan-hint').hidden = !plan || Object.keys(state.rooms).length > 0;
   renderSheet(ctx, plan ? map : null);
   if (plan) {
     renderPlan(ctx, map, plan, scoreById, topScore);
@@ -495,6 +498,9 @@ function renderSheet(ctx, map) {
 
 function renderRoomSuggestion(s, difficulty) {
   const box = $('room-suggestion');
+  // Довге пояснення згорнуте, щоб план був видно одразу. Після перемальовування лишається відкритим, якщо гравець його відкрив.
+  const wasOpen = box.querySelector('details')?.open ?? false;
+  const how = `<details class="sugg-more"${wasOpen ? ' open' : ''}><summary>${t('Як шукати')}</summary><p>${esc(temperatureHint(difficulty))}</p></details>`;
   const name = (r) => `<strong>${esc(r.room.name)}</strong> <span class="hint-inline">(${esc(t(r.floor.name))})</span>`;
   const bestLine = (s.best ? `<div class="sugg-alt">${t('Найімовірніша зараз: {room}', { room: name(s.best) })}</div>` : '');
   box.className = 'suggestion';
@@ -509,13 +515,13 @@ function renderRoomSuggestion(s, difficulty) {
       break;
     case 'sweep':
       box.innerHTML = `<div class="sugg-title">${t('Сигналів у неперевірених кімнатах немає')}</div>
-        <div class="sugg-how">${t('Обійди їх із термометром (лишилось {n}) і прислухайся.', { n: s.remaining })} ${esc(temperatureHint(difficulty))}</div>${bestLine}`;
+        <div class="sugg-how">${t('Обійди їх із термометром (лишилось {n}) і прислухайся.', { n: s.remaining })}</div>${bestLine}${how}`;
       break;
     case 'allChecked':
       box.innerHTML = s.best
         ? t('Усі кімнати перевірені. Найімовірніша: {room}', { room: name(s.best) })
         : `<div class="sugg-title">${t('Усі кімнати перевірені, сигналів немає')}</div>
-          <div class="sugg-how">${t('Так буває: привид охолоджує кімнату поступово, приблизно на 6 °C за хвилину, і перше коло могло бути зарано.')} ${esc(temperatureHint(difficulty))}</div>
+          <div class="sugg-how">${t('Так буває: привид охолоджує кімнату поступово, приблизно на 6 °C за хвилину, і перше коло могло бути зарано.')}</div>${how}
           <button type="button" class="btn sugg-btn" data-action="room-recheck" data-id="all">${t('Почати друге коло')}</button>`;
       break;
     default:

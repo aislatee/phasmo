@@ -366,6 +366,7 @@ function draw() {
   }
   $('ghosts').hidden = asTable;
   $('ghost-table').hidden = !asTable;
+  $('ghosts').dataset.found = Object.values(state.evidence).includes('found') ? 'some' : 'none'; // є знайдене — рядок коротший
   $('ghosts').innerHTML = asTable ? '' : remaining.map((g) => ghostItem(g, null, n, lang)).join('');
   $('ghost-table').innerHTML = asTable ? ghostTable(remaining, n, lang) : '';
   $('excluded-wrap').hidden = excluded.length === 0;
@@ -617,19 +618,21 @@ function ghostItem(ghost, reason, n, lang) {
     const e = data.evidenceById.get(id);
     return `<span class="badge badge-${state.evidence[id]}${extraClass}" style="--ev:${esc(e.color)}"${
       title ? ` title="${title}"` : ''
-    }>${evidenceIcon(id, 18)}${text}</span>`;
+    }>${evidenceIcon(id, 18)}<span class="badge-name">${text}</span></span>`;
   };
+  // Знайдене спершу: у списку воно в усіх однакове, тож стискається до значка (css), а решта стоїть колонками.
+  const isFound = (id) => state.evidence[id] === 'found';
   const badges = ghost.evidence
     .map((id) => {
       const isForced = forced.includes(id);
       const text = `${esc(shortOf(data.evidenceById.get(id), lang))}${isForced ? glyph('star', 13) : ''}`;
-      return badge(id, isForced ? ' badge-forced' : '', isForced ? t('Гарантований доказ') : '', text);
+      return [id, badge(id, isForced ? ' badge-forced' : '', isForced ? t('Гарантований доказ') : '', text)];
     })
     .concat(
-      (ghost.fakeEvidence ?? []).map((id) =>
-        badge(id, ' badge-fake', t('Фальшивий доказ, є завжди'), `+${esc(shortOf(data.evidenceById.get(id), lang))}`),
-      ),
+      (ghost.fakeEvidence ?? []).map((id) => [id, badge(id, ' badge-fake', t('Фальшивий доказ, є завжди'), `+${esc(shortOf(data.evidenceById.get(id), lang))}`)]),
     )
+    .sort(([a], [b]) => isFound(b) - isFound(a))
+    .map(([, html]) => html)
     .join('');
 
   const struck = reason?.code === 'struck';
