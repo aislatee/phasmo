@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#121116">
+  <meta name="theme-color" content="#141416">
   <meta name="color-scheme" content="dark">
   <title data-i18n>Помічник розслідування</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/phasmo-sans-400.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=48">
+  <link rel="stylesheet" href="css/style.css?v=50">
   <!--
     Версія в адресах модулів: після оновлення браузер не змішає нові й старі файли зі свого кешу.
     Змінюєш JS або CSS — підніми v тут і CACHE_VERSION у sw.js (тест перевіряє, що вони однакові).
@@ -18,21 +18,21 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/app.js": "./js/app.js?v=48",
-      "./js/dom.js": "./js/dom.js?v=48",
-      "./js/en.js": "./js/en.js?v=48",
-      "./js/filter.js": "./js/filter.js?v=48",
-      "./js/i18n.js": "./js/i18n.js?v=48",
-      "./js/icons.js": "./js/icons.js?v=48",
-      "./js/toast.js": "./js/toast.js?v=48",
-      "./js/plan.js": "./js/plan.js?v=48",
-      "./js/room-view.js": "./js/room-view.js?v=48",
-      "./js/rooms.js": "./js/rooms.js?v=48",
-      "./js/scenario-view.js": "./js/scenario-view.js?v=48",
-      "./js/state.js": "./js/state.js?v=48",
-      "./js/timers.js": "./js/timers.js?v=48",
-      "./js/wakelock.js": "./js/wakelock.js?v=48",
-      "./js/wall.js": "./js/wall.js?v=48"
+      "./js/app.js": "./js/app.js?v=50",
+      "./js/dom.js": "./js/dom.js?v=50",
+      "./js/en.js": "./js/en.js?v=50",
+      "./js/filter.js": "./js/filter.js?v=50",
+      "./js/i18n.js": "./js/i18n.js?v=50",
+      "./js/icons.js": "./js/icons.js?v=50",
+      "./js/toast.js": "./js/toast.js?v=50",
+      "./js/plan.js": "./js/plan.js?v=50",
+      "./js/room-view.js": "./js/room-view.js?v=50",
+      "./js/rooms.js": "./js/rooms.js?v=50",
+      "./js/scenario-view.js": "./js/scenario-view.js?v=50",
+      "./js/state.js": "./js/state.js?v=50",
+      "./js/timers.js": "./js/timers.js?v=50",
+      "./js/wakelock.js": "./js/wakelock.js?v=50",
+      "./js/wall.js": "./js/wall.js?v=50"
     }
   }
   </script>
@@ -57,7 +57,7 @@
       window.addEventListener('load', function () { setTimeout(fail, 10000); });
     })();
   </script>
-  <script type="module" src="./js/app.js?v=48"></script>
+  <script type="module" src="./js/app.js?v=50"></script>
 </head>
 <body>
   <header id="topbar" class="topbar">
@@ -98,8 +98,11 @@
           </section>
           <section id="wall-box" class="wall-box" aria-labelledby="h-wall">
             <h2 id="h-wall" class="sr-only" data-i18n>Хто ще можливий</h2>
+            <div class="tally">
+              <p><span data-i18n>Можливих</span> <span id="count" class="tally-count"></span> <span id="count-of"></span></p>
+              <div id="tally-scale" class="tally-scale" aria-hidden="true"></div>
+            </div>
             <ul id="wall" class="wall"></ul>
-            <p class="tally"><span data-i18n>Можливих</span> <span id="count" class="tally-count"></span> <span id="count-of"></span></p>
           </section>
           <p id="evidence-note" class="note journal-note" hidden></p>
         </div>

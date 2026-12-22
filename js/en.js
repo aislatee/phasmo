@@ -62,6 +62,7 @@ export const EN = {
   'Нове полювання почалось після попереднього через': 'New hunt started this long after the last one',
   'Пахощі': 'Incense',
   'Пауза між полюваннями': 'Hunt cooldown',
+  'Пауза': 'Cooldown',
   'Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.': 'Read sanity from the monitor in the truck. Do not count cursed hunts (from cursed possessions).',
 
   // Порада

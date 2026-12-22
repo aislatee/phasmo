@@ -14,7 +14,7 @@
 // Додав новий файл у застосунок — додай його в PRECACHE і зміни CACHE_VERSION
 // (і ?v= в index.html). Тести в tests/app-files.test.js перевіряють і те, й інше.
 
-const CACHE_VERSION = 'phasmo-v48';
+const CACHE_VERSION = 'phasmo-v50';
 const NETWORK_TIMEOUT_MS = 3000;
 const VERSION = CACHE_VERSION.match(/\d+$/)[0];
 

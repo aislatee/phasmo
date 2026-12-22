@@ -470,7 +470,7 @@ function renderObservations(ignored) {
       ${isRejected || obs.huntSanity !== null ? clear('huntSanity') : ''}
     </div>${note}
     ${timed('incenseHuntAt', 'Полювання почалось після пахощів через', 'Пахощі')}
-    ${timed('cooldownHuntAt', 'Нове полювання почалось після попереднього через', 'Пауза між полюваннями')}
+    ${timed('cooldownHuntAt', 'Нове полювання почалось після попереднього через', 'Пауза')}
     <p class="hint">${t('Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.')}</p>`;
 }
 
