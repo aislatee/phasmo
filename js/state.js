@@ -42,6 +42,7 @@ export function createInitialState(evidenceIds, previous) {
     evidence: Object.fromEntries(evidenceIds.map((id) => [id, 'unknown'])),
     behavior: Object.fromEntries(BEHAVIOR_FILTERS.map((f) => [f.id, false])),
     obs: { huntSanity: null, incenseHuntAt: null, cooldownHuntAt: null }, // числові спостереження
+    signs: [], // id побачених ознак
     struck: [],
     mapId: previous?.mapId ?? null,
     rooms: {},
@@ -59,10 +60,10 @@ export function resetInvestigation(state, evidenceIds) {
 /**
  * Читає стан і відкидає все невідоме або пошкоджене,
  * щоб старі чи зіпсовані дані не ламали сторінку.
- * options: { mapIds, weightKeys, timerIds } — допустимі id для перевірки.
+ * options: { mapIds, weightKeys, timerIds, signIds } — допустимі id для перевірки.
  */
 export function loadState(storage, evidenceIds, difficultyIds, ghostIds, options = {}) {
-  const { mapIds = [], weightKeys = [], timerIds = [] } = options;
+  const { mapIds = [], weightKeys = [], timerIds = [], signIds = [] } = options;
   const base = createInitialState(evidenceIds);
   let saved;
   try {
@@ -93,6 +94,7 @@ export function loadState(storage, evidenceIds, difficultyIds, ghostIds, options
   }
   // Старий фільтр «полював при глузді вище 50%» → спостереження «полював при 51%».
   if (saved.behavior?.earlyHunt === true && base.obs.huntSanity === null) base.obs.huntSanity = 51;
+  if (Array.isArray(saved.signs)) base.signs = signIds.filter((id) => saved.signs.includes(id));
   if (Array.isArray(saved.struck)) {
     base.struck = saved.struck.filter((id) => ghostIds.includes(id));
   }

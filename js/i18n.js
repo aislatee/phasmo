@@ -101,6 +101,8 @@ export function formatReason(reason, evidenceById, lang) {
       return t('відмічено «немає» для його доказу: {list}', { list: reason.evidence.map(ev).join(', ') });
     case 'behavior':
       return t('не поводиться так: {what}', { what: t(BEHAVIOR_LABELS[reason.filter]).toLowerCase() });
+    case 'sign':
+      return t('так не може: «{what}»', { what: t(reason.text) });
     case 'huntSanity':
       return reason.limit >= 100
         ? t('не може полювати при глузді {value}%', reason)

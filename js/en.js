@@ -43,6 +43,16 @@ export const EN = {
 
   // Поведінка й полювання
   'Поведінка': 'Behavior',
+  'Що ти помітив?': 'What have you noticed?',
+  'Прокляті полювання не рахуй.': 'Do not count cursed hunts.',
+  'Сліди й спорядження': 'Traces and equipment',
+  'Світло, двері й речі': 'Lights, doors and objects',
+  'Під час полювання': 'During a hunt',
+  'Лише {names}': 'Only {names}',
+  'Точно не {names}': 'Definitely not {names}',
+  'Схоже на: {names}': 'Looks like: {names}',
+  'Відмітити, що ти помітив': 'Mark what you have noticed',
+  'так не може: «{what}»': 'cannot do this: “{what}”',
   'Відмічай лише те, що точно бачив.': 'Mark only what you have definitely seen.',
   'Одразу швидкий, без поступового розгону': 'Fast right away, no gradual speed-up',
   'Помітно повільніший за звичайного': 'Noticeably slower than normal',
@@ -66,7 +76,7 @@ export const EN = {
   'Глузд — з монітора у фургоні. Прокляті полювання (від проклятих предметів) не рахуй.': 'Read sanity from the monitor in the truck. Do not count cursed hunts (from cursed possessions).',
 
   // Порада
-  'Жоден привид не підходить. Перевір відмітки: можливо, якийсь доказ відмічено помилково.': 'No ghost fits. Check your marks: one evidence may be marked by mistake.',
+  'Жоден привид не підходить. Перевір відмітки: можливо, якийсь доказ чи ознаку відмічено помилково.': 'No ghost fits. Check your marks: one evidence may be marked by mistake.',
   'Це {ghost}.': 'It is {ghost}.',
   'Відкрити картку': 'Open its card',
   'Розрізнити поведінкою:': 'Tell them apart by behavior:',

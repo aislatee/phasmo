@@ -121,6 +121,29 @@ function mergeObservation(ghosts, id, previous, next, strictest) {
 export const mergeHuntTime = (ghosts, id, previous, next) => mergeObservation(ghosts, id, previous, next, Math.min);
 export const mergeHuntSanity = (ghosts, previous, next) => mergeObservation(ghosts, 'huntSanity', previous, next, Math.max);
 
+/** Дописати кожному привиду ознаки, які його виключають (data.signs з ghosts.json). */
+export function applySigns(ghosts, signs = []) {
+  for (const g of ghosts) {
+    g.ruledOutBy = signs.filter((s) => (s.only && !s.only.includes(g.id)) || s.not?.includes(g.id)).map(({ id, text }) => ({ id, text }));
+  }
+  return ghosts;
+}
+
+/** Чи ознака ще щось скаже про привидів, що лишились. */
+export function isSignUseful(sign, remaining) {
+  const named = remaining.filter((g) => (sign.only ?? sign.not ?? sign.like).includes(g.id)).length;
+  return named > 0 && named < remaining.length;
+}
+
+/** На кого з можливих схоже побачене (ознаки like): [{ ghost, count }], спершу ті, на кого вказує більше. */
+export function likelyBySigns(remaining, signs, marked) {
+  const seen = signs.filter((s) => s.like && marked.includes(s.id));
+  return remaining
+    .map((ghost) => ({ ghost, count: seen.filter((s) => s.like.includes(ghost.id)).length }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
 function checkObservations(ghost, obs) {
   if (!obs) return null;
   if (obs.huntSanity !== null && obs.huntSanity !== undefined && ghost.hunt.maxSanity < obs.huntSanity) {
@@ -136,7 +159,7 @@ function checkObservations(ghost, obs) {
 }
 
 /**
- * Повна перевірка одного привида: ручне викреслення, докази, поведінка, спостереження.
+ * Повна перевірка одного привида: ручне викреслення, докази, поведінка, ознаки, спостереження.
  * state.obs тут уже має бути очищений через usableObservations (це роблять filterGhosts і suggestNextEvidence).
  */
 export function checkGhost(ghost, state, evidenceCount) {
@@ -148,6 +171,8 @@ export function checkGhost(ghost, state, evidenceCount) {
       return { code: 'behavior', filter: filter.id };
     }
   }
+  const sign = ghost.ruledOutBy?.find((s) => state.signs?.includes(s.id));
+  if (sign) return { code: 'sign', text: sign.text };
   return checkObservations(ghost, state.obs);
 }
 

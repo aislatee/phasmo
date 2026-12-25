@@ -10,6 +10,7 @@
     "collected": "2026-12-11",
     "ghostCount": 30,
     "notes": [
+      "signs — ознаки для «Що ти помітив?», звірено з вікі Fandom 2026-12-25. only: так може лише цей привид (і Мімік, бо імітує); not: цей привид так не може; like: схоже на нього, але вікі не вважає це доказом, тож нікого не виключає.",
       "Докази й гарантовані докази звірено з таблицями вікі 2026-12-11.",
       "guide — ознаки з посібника The Ghost Handbook (автор Void, Steam, версія гри 0.19.1.0), переказані своїми словами 2026-12-20. needsVerification: true — друге джерело цього не підтвердило. На фільтр вони не впливають. Додано й звірено того ж дня за вікі Fextralife та посібником Phasmophobia Ghost Hidden Abilities (автор vro, Steam, 2024). Для Тайє, Близнюків і Кормоса за рішенням замовника взято дані Fextralife: там вони розходяться з Fandom.",
       "Українські назви привидів і термін «глузд» (sanity) звірено з журналом і меню української версії гри 2026-12-11.",
@@ -311,7 +312,7 @@
       "tells": ["Кидає купу предметів разом", "Під час полювання кидає предмети постійно"],
       "guide": [
         { "text": "Коли кидає купу предметів разом, кожен знімає 2% глузду.", "needsVerification": false },
-        { "text": "Предмети лише кидає. Привид відкрив кран — це не {poltergeist}.", "needsVerification": false }
+        { "text": "Предмети кидає частіше за інших, але може й відкрити кран чи клацнути вимикачем.", "needsVerification": false }
       ],
       "needsVerification": false
     },
@@ -464,5 +465,46 @@
       ],
       "needsVerification": false
     }
+  ],
+  "signs": [
+    { "id": "male", "group": "traces", "not": ["banshee", "dayan"], "text": "Ім'я чи модель привида чоловічі" },
+    { "id": "saltStep", "group": "traces", "not": ["wraith"], "text": "Наступив на сіль" },
+    { "id": "saltIgnored", "group": "traces", "only": ["gallu", "mimic", "wraith"], "text": "Пройшов крізь сіль і не зачепив її" },
+    { "id": "saltOnce", "group": "traces", "like": ["gallu"], "text": "На одну купку солі наступив, а наступних не чіпає" },
+    { "id": "sixFingers", "group": "traces", "only": ["mimic", "obake"], "text": "Відбиток із шістьма пальцями або подвійний на вимикачі" },
+    { "id": "scream", "group": "traces", "only": ["banshee", "mimic"], "text": "Жіночий крик у параболічному мікрофоні чи звуковому реєстраторі" },
+    { "id": "manySounds", "group": "traces", "like": ["myling"], "text": "Два паранормальні звуки в мікрофоні менш ніж за 80 с" },
+    { "id": "breathing", "group": "traces", "only": ["deogen", "mimic"], "text": "Важке дихання в радіоприймачі" },
+    { "id": "dotsByEye", "group": "traces", "not": ["goryo"], "text": "Силует у D.O.T.S. видно без камери" },
+    { "id": "dotsByCamera", "group": "traces", "like": ["goryo"], "text": "Силует у D.O.T.S. видно на камері, а наживо ні" },
+    { "id": "photoGone", "group": "traces", "like": ["phantom"], "text": "Зник, щойно його сфотографували" },
+    { "id": "sanityDrop", "group": "traces", "like": ["moroi"], "text": "Глузд швидко падає навіть при світлі" },
+    { "id": "breakerOn", "group": "things", "not": ["hantu"], "text": "Привид увімкнув щиток" },
+    { "id": "breakerOff", "group": "things", "not": ["jinn"], "text": "Привид вимкнув щиток, а вимикачі світла не зрушили" },
+    { "id": "breakerEmf", "group": "things", "like": ["jinn"], "text": "Прилад ЕМП спрацював біля щитка, а світло не вимкнулось" },
+    { "id": "lightOn", "group": "things", "not": ["mare"], "text": "Привид увімкнув світло (не телевізор і не комп'ютер)" },
+    { "id": "lightOffFast", "group": "things", "like": ["mare"], "text": "Світло згасло одразу після того, як його ввімкнули" },
+    { "id": "manyThrown", "group": "things", "like": ["poltergeist"], "text": "Кинув купу предметів разом" },
+    { "id": "doorSlam", "group": "things", "only": ["mimic", "yurei"], "text": "Двері різко грюкнули самі, поза подією й полюванням" },
+    { "id": "flameLit", "group": "things", "not": ["onryo"], "text": "Привид сам запалив свічку чи камін" },
+    { "id": "flameOut", "group": "things", "only": ["mimic", "onryo"], "text": "Привид загасив вогонь менш ніж за 20 с після того, як його запалили" },
+    { "id": "crucifixCandle", "group": "things", "not": ["onryo"], "text": "Розп'яття згоріло, а свічка поруч досі горить" },
+    { "id": "twoPlaces", "group": "things", "like": ["twins"], "text": "Дві взаємодії за 1–2 с у різних місцях" },
+    { "id": "mist", "group": "events", "not": ["kormos", "oni"], "text": "На гравця летіла туманна куля" },
+    { "id": "singing", "group": "events", "not": ["shade"], "text": "Привид співав" },
+    { "id": "chasing", "group": "events", "not": ["kormos"], "text": "Привид з'явився і йшов на гравця, але це не полювання" },
+    { "id": "breath", "group": "hunt", "only": ["hantu", "mimic"], "text": "Морозна пара біля голови привида, коли щиток вимкнено" },
+    { "id": "shapeshift", "group": "hunt", "only": ["mimic", "obake"], "text": "Привид на мить став іншою моделлю" },
+    { "id": "huntInRoom", "group": "hunt", "not": ["shade"], "text": "Полювання почалось, коли гравець був у кімнаті з привидом" },
+    { "id": "huntByFlame", "group": "hunt", "not": ["onryo"], "text": "Полювання почалось ближче ніж за 4 м від запаленої свічки" },
+    { "id": "killedHiding", "group": "hunt", "not": ["aswang"], "text": "Убив гравця в шафі чи іншій справжній схованці" },
+    { "id": "endedAtHiding", "group": "hunt", "like": ["aswang"], "text": "Полювання скінчилось, щойно він дійшов до гравця у схованці" },
+    { "id": "rarelySeen", "group": "hunt", "like": ["phantom"], "text": "Майже весь час невидимий" },
+    { "id": "oftenSeen", "group": "hunt", "like": ["deogen", "oni"], "text": "Видно більшу частину часу" },
+    { "id": "quietSteps", "group": "hunt", "like": ["myling"], "text": "Кроки чути лише зблизька" },
+    { "id": "farGlitch", "group": "hunt", "like": ["raiju"], "text": "Електроніка збоїть уже з 15 м" },
+    { "id": "slowClose", "group": "hunt", "like": ["deogen"], "text": "Здалеку мчить, а впритул ледве йде" },
+    { "id": "slowStill", "group": "hunt", "like": ["dayan"], "text": "Сповільнюється, коли гравець поруч завмер" },
+    { "id": "shortHunt", "group": "hunt", "like": ["obambo"], "text": "Полювання помітно коротше за звичайне" }
   ]
 }
