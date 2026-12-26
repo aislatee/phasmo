@@ -126,9 +126,10 @@ export function buildFloor(floorPlan, names) {
 
 /**
  * Підпис кімнати рядками й розмір шрифту (у клітинках), щоб вліз у box.
+ * max — найбільший розмір: на дрібному плані він більший, щоб підпис можна було прочитати.
  * «Class Room 12» скорочується до «12»: на плані їх десятки, а повна назва є на панелі відміток.
  */
-export function fitLabel(name, box) {
+export function fitLabel(name, box, max = 0.62) {
   const numbered = name.match(/^(?:Class|Male|Female|Hospital|Restricted|Padded) Room (\d+)$/);
   const words = numbered ? [numbered[1]] : name.replace(/^(Downstairs|Upstairs|Basement|Cabin) (?=\S)/, '').split(' ');
   let best = null;
@@ -142,7 +143,7 @@ export function fitLabel(name, box) {
       else lines.push(w);
     }
     const longest = Math.max(...lines.map((l) => l.length));
-    const size = Math.min(0.62, (box.w - 0.25) / (longest * 0.56), (box.h - 0.2) / (lines.length * 1.1));
+    const size = Math.min(max, (box.w - 0.25) / (longest * 0.56), (box.h - 0.2) / (lines.length * 1.1));
     if (!best || size > best.size) best = { lines, size };
   }
   return best;

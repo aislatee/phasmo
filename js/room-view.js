@@ -1,6 +1,6 @@
 // Вкладка «Кімната»: вибір карти, відмітки кімнат, порада, ваги.
 
-import { resolveMap, cursedPlaces, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf, setPinned, setClosed } from './rooms.js';
+import { resolveMap, cursedPlaces, rankRooms, suggestRoom, effectiveWeights, emptyMarks, nextTemp, nextEmf, setPinned, setClosed, quickMark } from './rooms.js';
 import { planFor, buildFloor, fitLabel, scrollToFit } from './plan.js';
 import { $, esc, scale } from './dom.js';
 import { showToast } from './toast.js';
@@ -17,6 +17,10 @@ let openItem = null; // id проклятого предмета з відкри
 
 const ZOOMS = [1, 1.5, 2, 3];
 let zoom = 0; // індекс у ZOOMS
+const TOOLS = ['empty', 'cold', 'here', 'more']; // «Ще» відкриває панель з усіма відмітками
+let tool = 'empty'; // що ставить дотик до кімнати
+const MANY_FLOORS = 4; // від стількох поверхів (Point Hope) усі маленькі й видно їх разом: кнопки лише додали б дотиків
+const floorOf = new Map(); // карта → поверх, який видно на телефоні
 const floorCache = new Map(); // «карта поверх» → результат buildFloor
 const planScroll = new Map(); // «карта поверх» → прокрутка плану
 
@@ -24,6 +28,7 @@ const planScroll = new Map(); // «карта поверх» → прокрут�
 export function collapseRoom() {
   expandedRoom = null;
   openItem = null;
+  tool = 'empty';
 }
 
 /**
@@ -121,6 +126,18 @@ function setMarks(state, id, marks) {
   else state.rooms[id] = marks;
 }
 
+/** Кімната привида одна. */
+function unpinAll(state) {
+  for (const id of Object.keys(state.rooms)) setMarks(state, id, setPinned(marksOf(state, id), false));
+}
+
+/** Перемкнути телефон на поверх, де лежить відкритий предмет. */
+function showFloorOfItem({ data, state }) {
+  const place = cursedPlaces(data.cursed, data.maps, state.mapId).find((p) => p.item.id === openItem);
+  const floor = resolveMap(data.maps, state.mapId).floors.find((f) => f.name === place?.floor);
+  if (floor) floorOf.set(state.mapId, floor.id);
+}
+
 export function handleRoomAction(ctx, action, id) {
   const { state } = ctx;
   const change = (fn) =>
@@ -131,6 +148,20 @@ export function handleRoomAction(ctx, action, id) {
     });
 
   switch (action) {
+    case 'room-tool':
+      tool = TOOLS.includes(id) ? id : 'empty';
+      expandedRoom = null;
+      return ctx.render();
+    case 'room-floor':
+      floorOf.set(state.mapId, id);
+      expandedRoom = null;
+      return ctx.render();
+    case 'room-mark':
+      return ctx.update(() => {
+        const next = quickMark(marksOf(state, id), tool);
+        if (next.pinned) unpinAll(state);
+        setMarks(state, id, next);
+      });
     case 'room-toggle':
       expandedRoom = expandedRoom === id ? null : id;
       ctx.render();
@@ -143,6 +174,7 @@ export function handleRoomAction(ctx, action, id) {
       return ctx.render();
     case 'room-item-show':
       expandedRoom = null; // панель відміток закрила б план
+      showFloorOfItem(ctx);
       ctx.update(() => (state.roomView = 'plan'));
       return document.querySelector('.pr-item')?.scrollIntoView({ block: 'center', inline: 'center' });
     case 'room-corridor':
@@ -162,6 +194,7 @@ export function handleRoomAction(ctx, action, id) {
     case 'room-top':
       expandedRoom = id;
       scrollToRoom = id;
+      floorOf.set(state.mapId, id.split(':')[0]);
       return ctx.render();
     case 'room-check':
       return change((m) => (m.checked = !m.checked));
@@ -185,7 +218,7 @@ export function handleRoomAction(ctx, action, id) {
     case 'room-pin':
       return ctx.update(() => {
         const pin = !marksOf(state, id).pinned;
-        for (const other of Object.keys(state.rooms)) setMarks(state, other, setPinned(marksOf(state, other), false));
+        unpinAll(state);
         setMarks(state, id, setPinned(marksOf(state, id), pin));
       });
     case 'room-recheck': {
@@ -260,11 +293,19 @@ export function renderRooms(ctx) {
     b.setAttribute('aria-pressed', String(b.dataset.id === state.roomView));
   }
   for (const b of document.querySelectorAll('[data-action="room-zoom"]')) b.hidden = !plan;
-  $('plan-hint').hidden = !plan || Object.keys(state.rooms).length > 0;
+  for (const b of document.querySelectorAll('[data-action="room-tool"]')) b.setAttribute('aria-pressed', String(b.dataset.id === tool));
+  const untouched = Object.keys(state.rooms).length === 0;
+  $('plan-hint').hidden = !untouched;
+  $('room-count').hidden = untouched;
+  const floorId = renderFloorTabs(state, map, plan);
   renderSheet(ctx, plan ? map : null);
   if (plan) {
-    renderPlan(ctx, map, plan, scoreById, topScore, item);
-    $('room-hidden-note').textContent = t('Найтемніші — коридори й проходи, там кімнати привида не буває. План спрощений: розміри приблизні.');
+    const things = thingsOnPlan(ctx);
+    renderPlan(ctx, map, plan, { scoreById, topScore, item, things, floorId });
+    $('room-hidden-note').textContent = [
+      things.size ? t('Блакитне — прокляті предмети: крапка, якщо підпис не вмістився, «?», якщо місце не підтверджене.') : '',
+      t('Найтемніші — коридори й проходи, там кімнати привида не буває. План спрощений: розміри приблизні.'),
+    ].join(' ').trim();
     scrollToExpanded();
     return;
   }
@@ -286,6 +327,21 @@ export function renderRooms(ctx) {
     : '';
 
   scrollToExpanded();
+}
+
+/** Кнопки поверхів для телефона. Повертає поверх, який видно, або null, якщо видно всі. */
+function renderFloorTabs(state, map, plan) {
+  const tabs = $('floor-tabs');
+  tabs.hidden = !plan || map.floors.length < 2 || map.floors.length >= MANY_FLOORS;
+  if (tabs.hidden) {
+    tabs.innerHTML = '';
+    return null;
+  }
+  const current = map.floors.find((f) => f.id === floorOf.get(map.id)) ?? map.floors[0];
+  tabs.innerHTML = map.floors
+    .map((f) => `<button type="button" data-action="room-floor" data-id="${esc(f.id)}" aria-pressed="${f === current}">${esc(t(f.name))}</button>`)
+    .join('');
+  return current.id;
 }
 
 function scrollToExpanded() {
@@ -346,6 +402,19 @@ function renderCursed({ data, state }, map) {
   return opened && onPlan(opened) ? opened : null;
 }
 
+/** Предмети для підписів на плані: «поверх|кімната» → [{ short, name }]. На «Божевіллі» предметів немає. */
+function thingsOnPlan({ data, state }) {
+  const things = new Map();
+  if (state.difficulty === 'insanity') return things;
+  for (const { item, room, floor, text, needsVerification } of cursedPlaces(data.cursed, data.maps, state.mapId)) {
+    if (!room || text) continue;
+    const key = `${floor}|${room}`;
+    if (!things.has(key)) things.set(key, []);
+    things.get(key).push({ short: shortOf(item, state.lang) + (needsVerification ? '?' : ''), name: nameOf(item, state.lang) });
+  }
+  return things;
+}
+
 // ---------- План ----------
 
 /** Клас і «жар» кімнати — однакові для плану й плиток. */
@@ -357,8 +426,11 @@ function roomLook(m, score, topScore) {
   return { look: m.checked ? 'empty' : '', heat };
 }
 
-/** item — місце відкритого проклятого предмета { room, floor } або null. */
-function renderPlan(ctx, map, plan, scoreById, topScore, item) {
+/**
+ * item — місце відкритого проклятого предмета { room, floor } або null, things — підписи предметів,
+ * floorId — єдиний поверх, який видно на телефоні (null — усі). На широкому екрані видно всі завжди.
+ */
+function renderPlan(ctx, map, plan, { scoreById, topScore, item, things, floorId }) {
   const { state } = ctx;
   const box = $('room-floors');
   const floors = map.floors.map((floor) => {
@@ -369,11 +441,16 @@ function renderPlan(ctx, map, plan, scoreById, topScore, item) {
 
   // Розмір клітинки: вміститись по ширині, але не дрібніше, ніж зручно натискати пальцем.
   const widest = Math.max(...floors.map((f) => f.shape.w + (f.shape.entrance?.side === 'left' ? 1 : 0))) + PAD * 2;
-  const fit = Math.floor(box.getBoundingClientRect().width) / widest;
-  const cell = Math.min(30, fit >= 14 ? fit : 19) * ZOOMS[zoom];
+  const inPairs = floors.length >= MANY_FLOORS && zoom === 0;
+  const width = Math.floor(box.getBoundingClientRect().width);
+  const fit = (inPairs ? (width - 16) / 2 : width) / widest;
+  const cell = Math.min(30, fit >= (inPairs ? 11 : 14) ? fit : 19) * ZOOMS[zoom];
 
-  box.innerHTML = `<div class="plan-floors">${floors
-    .map(({ floor, shape }) => floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, item?.floor === floor.name ? item.room : null))
+  box.innerHTML = `<div class="plan-floors${inPairs ? ' plan-pairs' : ''}">${floors
+    .map(({ floor, shape }) => {
+      const itemRoom = item?.floor === floor.name ? item.room : null;
+      return floorSvg(ctx, map, floor, shape, cell, { scoreById, topScore, itemRoom, things, off: floorId !== null && floor.id !== floorId });
+    })
     .join('')}</div>`;
   for (const { floor, shape } of floors) {
     const key = `${map.id} ${floor.id}`;
@@ -385,9 +462,10 @@ function renderPlan(ctx, map, plan, scoreById, topScore, item) {
 
 const PAD = 0.3; // поле навколо плану, у клітинках
 
-function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, itemRoom) {
+function floorSvg(ctx, map, floor, shape, cell, { scoreById, topScore, itemRoom, things, off }) {
   const { state } = ctx;
   const byName = new Map(floor.rooms.map((r) => [r.name, r]));
+  const maxName = Math.max(0.62, 12 / cell); // щонайменше 12 px, якщо кімната це дозволяє
   const lightRooms = new Set(); // кімнати світлого кольору: сходи на них малюємо темними
   const rooms = shape.rooms.map(({ name, d, label }) => {
     const room = byName.get(name);
@@ -396,10 +474,13 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, itemRoom) {
     if (look === 'hot' || look === 'pinned') lightRooms.add(name);
     const marks = planMarks(m);
     const marksH = marks.length && label.h >= 2 ? 0.75 : 0;
-    const fitted = fitLabel(name, { w: label.w, h: label.h - marksH });
+    const inside = things.get(`${floor.name}|${name}`) ?? [];
+    const thing = thingLabel(name, inside, { w: label.w, h: label.h - marksH }, cell);
+    const dot = inside.length > 0 && !thing.lines.length;
+    const fitted = fitLabel(name, { w: label.w - (dot ? 0.7 : 0), h: label.h - marksH - thing.height }, maxName);
     const cx = label.x + label.w / 2;
     const lineH = fitted.size * 1.1;
-    const top = label.y + (label.h - marksH - lineH * fitted.lines.length) / 2;
+    const top = label.y + (label.h - marksH - thing.height - lineH * fitted.lines.length) / 2;
     // надто дрібний підпис лише заважає: повна назва є на панелі відміток
     const text =
       fitted.size * cell < 6.5
@@ -407,18 +488,29 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, itemRoom) {
         : fitted.lines
             .map((l, i) => `<text x="${cx}" y="${(top + lineH * (i + 0.8)).toFixed(2)}" font-size="${fitted.size.toFixed(2)}">${esc(l)}</text>`)
             .join('');
+    const thingText = thing.lines.length
+      ? thing.lines
+          .map((l, i) => `<text class="pr-thing" x="${cx}" y="${(top + lineH * fitted.lines.length + thing.size * 1.15 * (i + 0.85)).toFixed(2)}" font-size="${thing.size.toFixed(2)}">${esc(l)}</text>`)
+          .join('')
+      : dot
+        ? `<circle class="pr-thing" cx="${(label.x + label.w - 0.3).toFixed(2)}" cy="${(label.y + 0.3).toFixed(2)}" r="0.17"></circle>`
+        : '';
+    const title = `<title>${esc([name, ...inside.map((x) => x.name)].join(' · '))}</title>`;
     const marksText = marksSvg(marks, cx, label.y + label.h - (marksH ? 0.15 : 0.1), label.w - 0.2);
     const hasItem = name === itemRoom;
     const itemClass = hasItem ? ' pr-item' : '';
     const shapePath = `<path d="${d}"></path>${hasItem ? `<path class="pr-ring" d="${d}"></path>` : ''}`;
     if (!room.ghostRoom) {
-      return `<g class="pr pr-corridor${itemClass}" data-action="room-corridor" data-id="${esc(name)}"><title>${esc(name)}</title>${shapePath}${text}</g>`;
+      return `<g class="pr pr-corridor${itemClass}" data-action="room-corridor" data-id="${esc(name)}">${title}${shapePath}${text}${thingText}</g>`;
     }
     const open = expandedRoom === room.id;
-    return `<g class="pr${look ? ` pr-${look}` : ''}${open ? ' pr-open' : ''}${itemClass}" data-action="room-toggle" data-id="${esc(room.id)}" data-room="${esc(room.id)}"
-      role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(name)}: ${esc(m.checked ? t('{signals}, перевірено', { signals: signalText(m) }) : signalText(m))}"${
+    const action = tool === 'more' ? 'room-toggle' : 'room-mark';
+    const signals = m.checked ? t('{signals}, перевірено', { signals: signalText(m) }) : signalText(m);
+    const spoken = [name, signals, ...inside.map((x) => x.name)].join(', ').replace(', ', ': ');
+    return `<g class="pr${look ? ` pr-${look}` : ''}${open ? ' pr-open' : ''}${itemClass}" data-action="${action}" data-id="${esc(room.id)}" data-room="${esc(room.id)}"
+      role="button" tabindex="0"${tool === 'more' ? ` aria-expanded="${open}"` : ''} aria-label="${esc(spoken)}"${
         heat ? ` style="--heat:${heat}%"` : ''
-      }><title>${esc(name)}</title>${open ? `<path class="pr-halo" d="${d}"></path>` : ''}${shapePath}${text}${marksText}</g>`;
+      }>${title}${open ? `<path class="pr-halo" d="${d}"></path>` : ''}${shapePath}${text}${thingText}${marksText}</g>`;
   });
   // обрані кімнати — останніми, щоб її рамку не перекрили сусіди
   const framed = (g) => /^<g class="[^"]* pr-(open|item)/.test(g);
@@ -462,13 +554,28 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, itemRoom) {
       : door.side === 'top'
         ? doorLabel('▼', door.y - 0.3)
         : `<text class="pr-door" x="${door.x - 0.5}" y="${door.y + 0.75}" font-size="0.7">▶</text>`;
-  return `<div class="plan-floor">
+  return `<div class="plan-floor${off ? ' floor-off' : ''}">
     <h3 class="floor-title">${esc(t(floor.name))}</h3>
     <div class="plan-scroll" data-floor="${esc(`${map.id} ${floor.id}`)}">
       <svg class="plan" viewBox="${vx} ${vy} ${vw} ${vh}" width="${Math.floor(vw * cell)}" height="${Math.floor(vh * cell)}"
         role="group" aria-label="${esc(t('План: {floor}', { floor: t(floor.name) }))}">${rooms.join('')}${stairs}${doorText}</svg>
     </div>
   </div>`;
+}
+
+/**
+ * Підписи предметів під назвою кімнати: { lines, size, height } у клітинках.
+ * Якщо для них замало місця або назва через них стала б дрібною, рядків немає, і замість них стоїть крапка.
+ */
+function thingLabel(name, inside, box, cell) {
+  const none = { lines: [], size: 0, height: 0 };
+  if (!inside.length) return none;
+  const lines = inside.length > 3 ? [t('Предметів: {n}', { n: inside.length })] : inside.map((x) => x.short);
+  const size = Math.min(Math.max(0.55, 10 / cell), (box.w - 0.2) / (Math.max(...lines.map((l) => l.length)) * 0.5));
+  const height = size * 1.15 * lines.length;
+  const readable = size * cell >= 9;
+  const nameSize = fitLabel(name, { w: box.w, h: box.h - height }).size;
+  return readable && nameSize * cell >= 9 && nameSize >= size * 0.9 ? { lines, size, height } : none;
 }
 
 /** Відмітки кімнати для плану: [іконка, число]. */
@@ -598,7 +705,7 @@ function roomItem(ctx, room, score, topScore) {
     : '';
 
   return `<li class="${classes.join(' ')}" data-room="${id}"${heat ? ` style="--heat:${heat}%"` : ''}>
-      <button type="button" class="room-main" data-action="room-toggle" data-id="${id}" aria-expanded="${open}">
+      <button type="button" class="room-main" data-action="${tool === 'more' ? 'room-toggle' : 'room-mark'}" data-id="${id}"${tool === 'more' ? ` aria-expanded="${open}"` : ''}>
         <span class="room-name">${esc(room.name)}</span>
         <span class="room-chips">${chips.join('')}</span>
         ${scoreText}

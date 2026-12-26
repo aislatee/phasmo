@@ -38,6 +38,18 @@ export function normalizeMarks(raw) {
 export const setPinned = (marks, pinned) => ({ ...marks, pinned, closed: marks.closed && !pinned });
 export const setClosed = (marks, closed) => ({ ...marks, closed, pinned: marks.pinned && !closed });
 
+/**
+ * Відмітка одним дотиком на плані. tool: 'empty' | 'cold' | 'here'. Другий дотик тією самою позначкою знімає її.
+ * Порожня кімната не може бути ні холодною, ні кімнатою привида, тому ці позначки замінюють одна одну.
+ * ЕМП, взаємодій і подій не чіпає: їх гравець ввів сам у панелі «Ще».
+ */
+export function quickMark(marks, tool) {
+  if (tool === 'here') return { ...setPinned(marks, !marks.pinned), checked: false };
+  if (tool === 'cold') return { ...marks, temp: marks.temp ? null : 'cold', checked: false };
+  const wasEmpty = marks.checked && !marks.temp && !marks.pinned;
+  return { ...marks, checked: !wasEmpty, temp: null, pinned: false };
+}
+
 export function hasSignals(marks) {
   return Boolean(marks.temp || marks.emf || marks.activity || marks.events);
 }

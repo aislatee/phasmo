@@ -57,7 +57,7 @@
   --r-l: 10px; /* картка: усередині кнопки --r */
   --tap: 48px;
   --side: 16px;
-  --dock: 0px; /* висота запитання внизу вкладки «Привид» */
+  --dock: 0px; /* висота панелі над навігацією: запитання у «Привиді», позначки в «Кімнаті» */
   --nav: 0px; /* висота нижньої навігації, якщо вона є */
   --bar: 56px;
   --top: var(--bar); /* скільки місця вгорі займає шапка */
@@ -455,12 +455,25 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 
 .plan-bar { display: flex; align-items: center; gap: 8px; }
 .plan-bar .switch { margin-right: auto; }
-#plan-hint { margin-top: 12px; }
+/* Позначки, якими торкаються кімнат. На телефоні лежать над навігацією, на широкому екрані — над планом */
+.room-dock { margin-bottom: 16px; max-width: 480px; }
+.room-dock :is(.hint, .tally) { margin: 0 0 8px; min-height: 24px; line-height: 24px; font-size: var(--t-s); }
+.room-dock .tally { display: flex; align-items: center; gap: 12px; }
+.room-dock .tally p { flex: none; }
+.room-dock .tally-scale { flex: 1; margin: 0; gap: 1px; }
+.room-tools { display: grid; grid-template-columns: 1.1fr 1fr 1.15fr 0.6fr; gap: 6px; }
+.room-tools button { min-height: 52px; padding: 0 2px; border-radius: var(--r); background: var(--plate); font-weight: 500; line-height: 1.1; }
+.room-tools [aria-pressed="true"] { background: var(--pick); box-shadow: inset 0 0 0 2px var(--marker); color: #fff; font-weight: 600; }
+.floor-tabs { display: none; }
+.plan-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.plan-pairs .plan-scroll { margin: 0; padding: 0; }
 .floor-title { margin: 24px 0 8px; }
-#room-floors > .floor-title:first-child { margin-top: 12px; }
+#room-floors > .floor-title:first-child, .plan-floor:first-child .floor-title { margin-top: 0; }
+.plan-pairs .plan-floor .floor-title { margin: 12px 0 4px; text-align: center; }
+#room-floors + .plan-bar { margin-top: 20px; }
 .plan-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overscroll-behavior-x: contain; }
 .plan { display: block; margin: 0 auto; max-width: none; }
-#room-hidden-note { margin-top: 20px; }
+#room-hidden-note { margin-top: 12px; }
 
 .pr { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pr > path { fill: var(--room); stroke: var(--ground); stroke-width: 0.1; stroke-linejoin: round; }
@@ -472,9 +485,12 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 .pr-pinned > path { fill: var(--frost); }
 .pr-empty > path { fill: #222225; }
 .pr-empty text { fill: var(--haze); }
+.pr-empty > text:not(.pr-thing) { text-decoration: line-through; }
+.pr .pr-thing { fill: var(--frost); }
+.pr > circle.pr-thing { pointer-events: none; }
 .pr-closed > path { fill: var(--ground); stroke: var(--room); stroke-dasharray: 0.35 0.2; }
 .pr-closed text { fill: var(--haze); text-decoration: line-through; }
-.pr:is(.pr-hot, .pr-pinned) text { fill: var(--ink); }
+.pr:is(.pr-hot, .pr-pinned) :is(text, .pr-thing) { fill: var(--ink); }
 /* Відкрита кімната: світлий обвід через темний зазор, тому його видно на кімнаті будь-якого кольору */
 .pr-open > path { stroke: var(--ground); stroke-width: 0.16; stroke-dasharray: none; }
 .pr > .pr-ring { fill: none; stroke: var(--paper); stroke-width: 0.24; stroke-dasharray: 0.5 0.3; } /* тут лежить відкритий предмет */
@@ -545,7 +561,6 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
 /* Складений розділ, який шукають під час гри: на вигляд кнопка */
 .fold-key summary { justify-content: space-between; padding: 0 16px; background: var(--plate); font-size: var(--t-m); font-weight: 500; }
 #tab-room .rest { padding-top: 12px; }
-#tab-room .rest > .fold-key + * { margin-top: 12px; }
 
 .cursed-list { margin: 8px 0 16px; padding: 0; list-style: none; max-width: 62ch; }
 .cursed-list li + li { border-top: 1px solid var(--line-soft); }
@@ -696,6 +711,29 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
   }
   .sheet-open { padding-bottom: 300px; }
 
+  /* «Кімната»: одразу під картою — план, порада під ним, позначки під великим пальцем */
+  #tab-room { display: flex; flex-direction: column; padding: 0 var(--side) 40px; }
+  #tab-room :is(.lead, .rest, .lead > section) { display: contents; }
+  #map-note { order: 2; }
+  #tab-room :is(.lead, .rest) > * { min-width: 0; }
+  #room-lead { order: 2; }
+  #room-panel { order: 1; margin-top: 8px; }
+  #cursed-wrap { order: 3; margin-top: 16px; }
+  #weights-wrap { order: 4; margin-top: 16px; }
+  :root:has(#tab-room:not([hidden]) #room-panel:not([hidden])) { --dock: 101px; }
+  .room-dock {
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--nav) + env(safe-area-inset-bottom));
+    max-width: none;
+    margin: 0;
+    padding: 8px var(--side);
+    background: var(--sheet);
+    border-top: 1px solid var(--plate);
+  }
+
   .key-next { display: block; color: var(--haze); font-size: var(--t-xs); font-weight: 400; }
 
   .wide-only, .wide-only + h3, .sugg-signs { display: none; }
@@ -753,6 +791,15 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
   .sign-groups [aria-pressed="true"] { background: var(--pick); color: #fff; }
 }
 
+/* На малому екрані видно один поверх, інші — кнопками */
+@media (max-width: 699px), (max-height: 599px) {
+  .floor-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+  .floor-tabs button { flex: 1; min-height: var(--tap); padding: 0 8px; border-radius: var(--r); background: var(--plate); font-weight: 500; line-height: 1.1; color: var(--haze); }
+  .floor-tabs [aria-pressed="true"] { background: var(--pick); color: #fff; }
+  .floor-off { display: none; }
+  .floor-tabs:not([hidden]) ~ #room-floors .plan-floor .floor-title { display: none; }
+}
+
 /* Вузькі кнопки лічильників: мало місця для позначок */
 @media (max-width: 345px), (min-width: 700px) and (max-width: 1099px) {
   .rc-counter .glyph { display: none; }
@@ -770,6 +817,7 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
   .key { padding: 0 6px; gap: 6px; }
   .wall { gap: 0 8px; }
   .tool { min-width: 40px; padding: 0 8px; }
+  .room-tools { gap: 4px; font-size: var(--t-s); }
   .pad { padding: 10px 8px; font-size: var(--t-s); }
   .pad-big { font-size: var(--t-l); }
   #ghosts[data-found="some"] > li:not(.ghost-open) .ghost-main { --col: 69px; }
@@ -839,6 +887,8 @@ input[aria-invalid="true"] { box-shadow: inset 0 0 0 3px var(--brick); }
     overflow: auto;
     padding: 8px 16px 16px max(16px, env(safe-area-inset-left));
   }
+  #tab-room .lead { padding-bottom: 116px; }
+  .room-dock { position: fixed; z-index: 10; left: 0; bottom: 0; width: var(--lead); margin: 0; padding: 8px 16px 8px max(16px, env(safe-area-inset-left)); background: var(--sheet); border-top: 1px solid var(--plate); }
   .hunt-inner { display: grid; grid-template: auto 1fr auto / 1fr 300px; gap: 0 24px; }
   .hunt-inner .hunt-time { font-size: 42vh; grid-row: 2 / 4; align-self: end; }
   .hunt-phase { font-size: var(--t-xl); }
