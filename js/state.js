@@ -43,6 +43,7 @@ export function createInitialState(evidenceIds, previous) {
     behavior: Object.fromEntries(BEHAVIOR_FILTERS.map((f) => [f.id, false])),
     obs: { huntSanity: null, incenseHuntAt: null, cooldownHuntAt: null }, // числові спостереження
     signs: [], // id побачених ознак
+    unseen: [], // id ознак і поведінки, про які гравець відповів «Не помітив»
     struck: [],
     mapId: previous?.mapId ?? null,
     rooms: {},
@@ -95,6 +96,7 @@ export function loadState(storage, evidenceIds, difficultyIds, ghostIds, options
   // Старий фільтр «полював при глузді вище 50%» → спостереження «полював при 51%».
   if (saved.behavior?.earlyHunt === true && base.obs.huntSanity === null) base.obs.huntSanity = 51;
   if (Array.isArray(saved.signs)) base.signs = signIds.filter((id) => saved.signs.includes(id));
+  if (Array.isArray(saved.unseen)) base.unseen = [...signIds, ...BEHAVIOR_FILTERS.map((f) => f.id)].filter((id) => saved.unseen.includes(id));
   if (Array.isArray(saved.struck)) {
     base.struck = saved.struck.filter((id) => ghostIds.includes(id));
   }

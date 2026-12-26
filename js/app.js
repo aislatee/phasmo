@@ -9,12 +9,12 @@ import {
   suggestBehaviorTests,
   BEHAVIOR_FILTERS,
   applySigns,
-  isSignUseful,
   likelyBySigns,
 } from './filter.js';
 import { browserStorage, loadState, saveState, savedLang, resetInvestigation, TABS } from './state.js';
 import { bindRoomView, collapseRoom, handleRoomAction, rememberPlanScroll, renderRooms } from './room-view.js';
 import { bindScenarioView, handleScenarioAction, renderScenario, SCENARIO_ACTIONS } from './scenario-view.js';
+import { bindSignView, handleSignAction, renderSigns, resetSignView, SIGN_ACTIONS } from './sign-view.js';
 import { $, esc, createAfterPress, keepFocus } from './dom.js';
 import { createWakeLock } from './wakelock.js';
 import { evidenceIcon, glyph } from './icons.js';
@@ -167,6 +167,7 @@ async function init() {
   bindDifficulty();
   bindRoomView(ctx);
   bindScenarioView(ctx);
+  bindSignView(ctx);
   $('loading').hidden = true;
   $('app').hidden = false;
   $('tabs').hidden = false;
@@ -273,6 +274,7 @@ function startNewInvestigation() {
   const wasExpanded = new Set(expanded);
   expanded.clear();
   collapseRoom();
+  resetSignView();
   sanityInput = CLEAN_SANITY;
   update(() => (state = resetInvestigation(state, data.evidence.map((e) => e.id))));
   showToast(t('Нове розслідування: відмітки, таймери й нотатки скинуто.'), {
@@ -287,6 +289,7 @@ function startNewInvestigation() {
 
 function handleAction(action, id) {
   if (action.startsWith('room-')) return handleRoomAction(ctx, action, id);
+  if (SIGN_ACTIONS.includes(action)) return handleSignAction(ctx, action, id);
   if (SCENARIO_ACTIONS.includes(action)) return handleScenarioAction(ctx, action, id);
   switch (action) {
     case 'tab':
@@ -302,10 +305,6 @@ function handleAction(action, id) {
       return update(() => (state.evidence[id] = nextEvidenceState(state.evidence[id])));
     case 'behavior':
       return update(() => (state.behavior[id] = !state.behavior[id]));
-    case 'sign':
-      return update(() => (state.signs = state.signs.includes(id) ? state.signs.filter((x) => x !== id) : [...state.signs, id]));
-    case 'show-signs':
-      return $('h-signs').scrollIntoView({ block: 'start' });
     case 'obs-clear':
       if (id === 'huntSanity') sanityInput = CLEAN_SANITY;
       return update(() => (state.obs[id] = null));
@@ -360,16 +359,19 @@ function draw() {
   renderRooms(ctx);
   renderScenario(ctx);
   renderDifficulty(n);
-  renderEvidence(n, lang);
   renderBehavior();
 
   const { remaining, excluded, ignoredObservations } = filterGhosts(data.ghosts, state, n);
+  const tips = remaining.length > 1 ? suggestNextEvidence(data.ghosts, data.evidence.map((e) => e.id), state, n) : [];
+  const likely = likelyBySigns(remaining, data.signs, state.signs);
+  const top = likely.filter((x) => x.count === likely[0].count).map((x) => x.ghost);
+  renderEvidence(n, lang, tips[0]?.evidence);
   renderObservations(ignoredObservations);
-  renderSigns(remaining, lang);
+  renderSigns(ctx, remaining);
   $('count').textContent = String(remaining.length);
   $('count-of').textContent = t('з {total}', { total: data.ghosts.length });
-  renderWall(data.ghosts, remaining, lang);
-  renderSuggestion(remaining, n, lang);
+  renderWall(data.ghosts, remaining, lang, top.map((g) => g.id));
+  renderSuggestion(remaining, tips, top.slice(0, 3), lang);
   const asTable = state.ghostView === 'table';
   for (const b of document.querySelectorAll('[data-action="ghost-view"]')) {
     b.setAttribute('aria-pressed', String(b.dataset.id === state.ghostView));
@@ -415,14 +417,15 @@ function renderDifficulty(n) {
   $('difficulty-hint').textContent = parts.join(' ');
 }
 
-function renderEvidence(n, lang) {
+/** next — id доказу, який варто перевірити далі: на телефоні порада під розворотом, тож доказ підписано. */
+function renderEvidence(n, lang, next) {
   $('evidence').innerHTML = data.evidence
     .map((e) => {
       const st = state.evidence[e.id];
       const inside = st === 'found' ? glyph('check', 22) : st === 'excluded' ? glyph('cross', 20) : evidenceIcon(e.id, 25);
       return `<button type="button" class="key key-${st} ev-${st}" data-action="evidence" data-id="${e.id}" style="--ev:${esc(e.color)}"
         title="${esc(t(e.tool))}" aria-label="${esc(nameOf(e, lang))}: ${t(EVIDENCE_STATE_LABELS[st])}">
-        <span class="key-icon">${inside}</span><span class="key-name">${esc(shortOf(e, lang))}</span>
+        <span class="key-icon">${inside}</span><span class="key-name">${esc(shortOf(e, lang))}${e.id === next ? `<span class="key-next">${t('перевір')}</span>` : ''}</span>
       </button>`;
     })
     .join('');
@@ -439,35 +442,6 @@ function renderBehavior() {
     (f) =>
       `<button type="button" class="toggle" data-action="behavior" data-id="${f.id}" aria-pressed="${!!state.behavior[f.id]}">${esc(t(BEHAVIOR_LABELS[f.id]))}</button>`,
   ).join('');
-}
-
-const SIGN_GROUPS = { traces: 'Сліди й спорядження', things: 'Світло, двері й речі', events: 'Події привида', hunt: 'Під час полювання' };
-
-/**
- * «Що ти помітив?»: ознаки за місцем, де їх видно. Кожна завжди на своєму місці, а та, що вже нічого не змінить, тьмяніє.
- */
-function renderSigns(remaining, lang) {
-  const box = $('signs');
-  const open = new Set([...box.querySelectorAll('details[open]')].map((el) => el.dataset.group));
-  const names = (ids) => ids.map((id) => esc(nameOf(data.namedById.get(id), lang))).join(', ');
-  const meaning = (s) =>
-    s.only ? t('Лише {names}', { names: names(s.only) }) : s.not ? t('Точно не {names}', { names: names(s.not) }) : t('Схоже на: {names}', { names: names(s.like) });
-  box.innerHTML = Object.entries(SIGN_GROUPS)
-    .map(([group, title]) => {
-      const list = data.signs.filter((s) => s.group === group);
-      const marked = list.filter((s) => state.signs.includes(s.id)).length;
-      const rows = list
-        .map((s) => {
-          const on = state.signs.includes(s.id);
-          const off = !on && !isSignUseful(s, remaining);
-          return `<button type="button" class="toggle sign${off ? ' sign-off' : ''}" data-action="sign" data-id="${s.id}" aria-pressed="${on}">
-            <span>${esc(t(s.text))}<span class="sign-means">${meaning(s)}</span></span></button>`;
-        })
-        .join('');
-      return `<details class="fold fold-key" data-group="${group}"${open.has(group) ? ' open' : ''}>
-        <summary><span>${t(title)}${marked ? ` <span class="sign-count">${marked}</span>` : ''}</span></summary><div class="toggles">${rows}</div></details>`;
-    })
-    .join('');
 }
 
 const OBS_IGNORED_TEXT = {
@@ -544,7 +518,7 @@ function onObservationInput(event) {
   });
 }
 
-function renderSuggestion(remaining, n, lang) {
+function renderSuggestion(remaining, tips, top, lang) {
   const box = $('suggestion');
   if (remaining.length === 0) {
     box.className = 'suggestion suggestion-bad';
@@ -557,19 +531,11 @@ function renderSuggestion(remaining, n, lang) {
     box.innerHTML = `${t('Це {ghost}.', { ghost })} <button type="button" class="link" data-action="table-open" data-id="${remaining[0].id}">${t('Відкрити картку')}</button>`;
     return;
   }
-  const tips = suggestNextEvidence(
-    data.ghosts,
-    data.evidence.map((e) => e.id),
-    state,
-    n,
-  );
   box.className = 'suggestion';
 
-  const likely = likelyBySigns(remaining, data.signs, state.signs);
-  const top = likely.filter((x) => x.count === likely[0].count).slice(0, 3);
   const likelyHtml = top.length
     ? `<p class="sugg-likely">${t('Схоже на: {names}', {
-        names: top.map(({ ghost }) => `<button type="button" class="link" data-action="table-open" data-id="${ghost.id}">${esc(nameOf(ghost, lang))}</button>`).join(', '),
+        names: top.map((ghost) => `<button type="button" class="link" data-action="table-open" data-id="${ghost.id}">${esc(nameOf(ghost, lang))}</button>`).join(', '),
       })}</p>`
     : '';
   // Перевірки поведінки показуємо, коли докази вже не допомагають або привидів лишилось небагато,

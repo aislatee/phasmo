@@ -13,6 +13,7 @@ const TEMP_BUTTONS = { null: 'Температура', cold: 'Холодніше
 
 let expandedRoom = null; // id розгорнутої кімнати (одна за раз)
 let scrollToRoom = null;
+let openItem = null; // id проклятого предмета з відкритим поясненням: його кімнату обведено на плані
 
 const ZOOMS = [1, 1.5, 2, 3];
 let zoom = 0; // індекс у ZOOMS
@@ -22,6 +23,7 @@ const planScroll = new Map(); // «карта поверх» → прокрут�
 /** Закрити панель відміток (напр., для нового розслідування). */
 export function collapseRoom() {
   expandedRoom = null;
+  openItem = null;
 }
 
 /**
@@ -91,7 +93,7 @@ function onMapChange(ctx, select) {
   const next = select.value || null;
   const previous = { mapId: state.mapId, rooms: structuredClone(state.rooms) };
   const hadMarks = Object.keys(state.rooms).length > 0;
-  expandedRoom = null;
+  collapseRoom();
   ctx.update(() => {
     state.mapId = next;
     state.rooms = {};
@@ -136,6 +138,13 @@ export function handleRoomAction(ctx, action, id) {
     case 'room-hide':
       expandedRoom = null;
       return ctx.render();
+    case 'room-item':
+      openItem = openItem === id ? null : id;
+      return ctx.render();
+    case 'room-item-show':
+      expandedRoom = null; // панель відміток закрила б план
+      ctx.update(() => (state.roomView = 'plan'));
+      return document.querySelector('.pr-item')?.scrollIntoView({ block: 'center', inline: 'center' });
     case 'room-corridor':
       return showToast(t('{room}: тут кімнати привида не буває (коридор або прохід).', { room: id }), { timeout: 2500 });
     case 'room-view':
@@ -219,7 +228,7 @@ export function renderRooms(ctx) {
   if (map.needsVerification) notes.push(`<span class="verify">${glyph('warn')} ${t('Треба звірити: {text}', { text: esc(t(map.verificationNotes ?? '')) })}</span>`);
   $('map-note').innerHTML = notes.join('<br>');
   $('room-panel').hidden = false;
-  renderCursed(data, state);
+  const item = renderCursed(ctx, map);
   $('room-lead').hidden = false;
 
   const weights = effectiveWeights(data.weightDefs, state.roomWeights);
@@ -254,7 +263,7 @@ export function renderRooms(ctx) {
   $('plan-hint').hidden = !plan || Object.keys(state.rooms).length > 0;
   renderSheet(ctx, plan ? map : null);
   if (plan) {
-    renderPlan(ctx, map, plan, scoreById, topScore);
+    renderPlan(ctx, map, plan, scoreById, topScore, item);
     $('room-hidden-note').textContent = t('Найтемніші — коридори й проходи, там кімнати привида не буває. План спрощений: розміри приблизні.');
     scrollToExpanded();
     return;
@@ -309,18 +318,32 @@ function keepRoomVisible() {
 
 // ---------- Прокляті предмети ----------
 
-function renderCursed(data, { mapId, lang }) {
+/** Коротка таблиця «предмет — кімната», пояснення за дотиком. Повертає місце відкритого предмета, якщо воно є на плані. */
+function renderCursed({ data, state }, map) {
+  const { mapId, lang } = state;
   const unsure = ` <span class="tip-unsure" title="${t('Треба звірити')}">${glyph('warn', 15)}<span class="sr-only">${t('треба звірити')}</span></span>`;
-  $('cursed').innerHTML = cursedPlaces(data.cursed, data.maps, mapId)
-    .map(({ item, room, floor, text, needsVerification }) => {
-      const place = text ? esc(t(text)) : `${esc(room)} <span class="hint-inline">(${esc(t(floor))})</span>`;
-      return `<li>
-        <div class="cursed-name">${esc(nameOf(item, lang))}</div>
-        <div class="cursed-place">${place}${needsVerification ? unsure : ''}</div>
-        <p class="hint">${esc(t(item.does))}</p>
-      </li>`;
-    })
-    .join('');
+  const places = cursedPlaces(data.cursed, data.maps, mapId);
+  const [first] = places;
+  const together = places.every((p) => p.room && p.room === first.room && p.floor === first.floor && !p.needsVerification);
+  const onPlan = ({ room, floor }) => Boolean(planFor(data.plans, data.maps, mapId)) && map.floors.some((f) => f.name === floor && f.rooms.some((r) => r.name === room));
+  const placeOf = ({ room, floor, text, needsVerification }) =>
+    `<span class="cursed-place">${text ? esc(t(text)) : `${esc(room)} <span class="cursed-floor">${esc(t(floor))}</span>`}${needsVerification ? unsure : ''}</span>`;
+
+  const rows = places.map((place) => {
+    const { item } = place;
+    const open = openItem === item.id;
+    const details = open
+      ? `<div class="cursed-more"><p>${esc(t(item.does))}</p>${
+          onPlan(place) ? `<button type="button" class="link" data-action="room-item-show" data-id="${item.id}">${t('Показати на плані')}</button>` : ''
+        }</div>`
+      : '';
+    return `<li><button type="button" class="cursed-row" data-action="room-item" data-id="${item.id}" aria-expanded="${open}">
+      <span class="cursed-name">${esc(nameOf(item, lang))}</span>${together ? '' : placeOf(place)}</button>${details}</li>`;
+  });
+  $('cursed').innerHTML = (together ? `<li class="cursed-together"><span>${t('Усі сім')}</span>${placeOf(first)}</li>` : '') + rows.join('');
+
+  const opened = places.find((p) => p.item.id === openItem);
+  return opened && onPlan(opened) ? opened : null;
 }
 
 // ---------- План ----------
@@ -334,7 +357,8 @@ function roomLook(m, score, topScore) {
   return { look: m.checked ? 'empty' : '', heat };
 }
 
-function renderPlan(ctx, map, plan, scoreById, topScore) {
+/** item — місце відкритого проклятого предмета { room, floor } або null. */
+function renderPlan(ctx, map, plan, scoreById, topScore, item) {
   const { state } = ctx;
   const box = $('room-floors');
   const floors = map.floors.map((floor) => {
@@ -349,7 +373,7 @@ function renderPlan(ctx, map, plan, scoreById, topScore) {
   const cell = Math.min(30, fit >= 14 ? fit : 19) * ZOOMS[zoom];
 
   box.innerHTML = `<div class="plan-floors">${floors
-    .map(({ floor, shape }) => floorSvg(ctx, map, floor, shape, cell, scoreById, topScore))
+    .map(({ floor, shape }) => floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, item?.floor === floor.name ? item.room : null))
     .join('')}</div>`;
   for (const { floor, shape } of floors) {
     const key = `${map.id} ${floor.id}`;
@@ -361,7 +385,7 @@ function renderPlan(ctx, map, plan, scoreById, topScore) {
 
 const PAD = 0.3; // поле навколо плану, у клітинках
 
-function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
+function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore, itemRoom) {
   const { state } = ctx;
   const byName = new Map(floor.rooms.map((r) => [r.name, r]));
   const lightRooms = new Set(); // кімнати світлого кольору: сходи на них малюємо темними
@@ -384,18 +408,21 @@ function floorSvg(ctx, map, floor, shape, cell, scoreById, topScore) {
             .map((l, i) => `<text x="${cx}" y="${(top + lineH * (i + 0.8)).toFixed(2)}" font-size="${fitted.size.toFixed(2)}">${esc(l)}</text>`)
             .join('');
     const marksText = marksSvg(marks, cx, label.y + label.h - (marksH ? 0.15 : 0.1), label.w - 0.2);
-    const shapePath = `<path d="${d}"></path>`;
+    const hasItem = name === itemRoom;
+    const itemClass = hasItem ? ' pr-item' : '';
+    const shapePath = `<path d="${d}"></path>${hasItem ? `<path class="pr-ring" d="${d}"></path>` : ''}`;
     if (!room.ghostRoom) {
-      return `<g class="pr pr-corridor" data-action="room-corridor" data-id="${esc(name)}"><title>${esc(name)}</title>${shapePath}${text}</g>`;
+      return `<g class="pr pr-corridor${itemClass}" data-action="room-corridor" data-id="${esc(name)}"><title>${esc(name)}</title>${shapePath}${text}</g>`;
     }
     const open = expandedRoom === room.id;
-    return `<g class="pr${look ? ` pr-${look}` : ''}${open ? ' pr-open' : ''}" data-action="room-toggle" data-id="${esc(room.id)}" data-room="${esc(room.id)}"
+    return `<g class="pr${look ? ` pr-${look}` : ''}${open ? ' pr-open' : ''}${itemClass}" data-action="room-toggle" data-id="${esc(room.id)}" data-room="${esc(room.id)}"
       role="button" tabindex="0" aria-expanded="${open}" aria-label="${esc(name)}: ${esc(m.checked ? t('{signals}, перевірено', { signals: signalText(m) }) : signalText(m))}"${
         heat ? ` style="--heat:${heat}%"` : ''
       }><title>${esc(name)}</title>${open ? `<path class="pr-halo" d="${d}"></path>` : ''}${shapePath}${text}${marksText}</g>`;
   });
-  // обрана кімната — останньою, щоб її рамку не перекрили сусіди
-  rooms.sort((a, b) => a.includes(' pr-open"') - b.includes(' pr-open"'));
+  // обрані кімнати — останніми, щоб її рамку не перекрили сусіди
+  const framed = (g) => /^<g class="[^"]* pr-(open|item)/.test(g);
+  rooms.sort((a, b) => framed(a) - framed(b));
 
   const stairs = shape.stairs
     .map(([x, y, w, h]) => {

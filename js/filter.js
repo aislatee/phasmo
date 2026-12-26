@@ -135,6 +135,35 @@ export function isSignUseful(sign, remaining) {
   return named > 0 && named < remaining.length;
 }
 
+// Скільки варта відповідь «Так». Заборонене одному бачать часто, вирішальне — рідко, а схоже нікого не виключає.
+const ANSWER_WORTH = { not: 1, only: 0.5, like: 0.25 };
+
+/**
+ * Про що спитати далі: { kind: 'sign' | 'behavior', id } або null, коли відповідь уже нічого не змінить.
+ * Першим іде те, що ділить привидів найрівніше. Про полювання питаємо, коли воно вже було (або нема про що інше),
+ * відкладене (later) — в останню чергу. Запитання keep лишається, доки воно корисне й без відповіді.
+ */
+export function nextQuestion(remaining, signs, state, later = [], keep = null) {
+  const marked = (id) => state.signs.includes(id) || state.behavior[id];
+  const huntSeen =
+    Boolean(state.timers?.hunt) ||
+    Object.values(state.obs ?? {}).some((v) => v != null) ||
+    BEHAVIOR_FILTERS.some((f) => state.behavior[f.id]) ||
+    signs.some((s) => s.group === 'hunt' && state.signs.includes(s.id));
+  const questions = [
+    ...BEHAVIOR_FILTERS.map((f) => ({ kind: 'behavior', id: f.id, hunt: true, worth: 1, named: remaining.filter(f.matches).length })),
+    ...signs.map((s) => {
+      const rule = Object.keys(ANSWER_WORTH).find((r) => s[r]);
+      return { kind: 'sign', id: s.id, hunt: s.group === 'hunt', worth: ANSWER_WORTH[rule], named: remaining.filter((g) => s[rule].includes(g.id)).length };
+    }),
+  ].filter((q) => q.named > 0 && q.named < remaining.length && !marked(q.id) && !state.unseen.includes(q.id));
+
+  const value = (q) => q.worth * q.named * (remaining.length - q.named);
+  const turn = (q) => (later.includes(q.id) ? 2 + later.indexOf(q.id) : Number(q.hunt && !huntSeen));
+  const best = questions.find((q) => q.id === keep) ?? questions.sort((a, b) => turn(a) - turn(b) || value(b) - value(a))[0];
+  return best ? { kind: best.kind, id: best.id } : null;
+}
+
 /** На кого з можливих схоже побачене (ознаки like): [{ ghost, count }], спершу ті, на кого вказує більше. */
 export function likelyBySigns(remaining, signs, marked) {
   const seen = signs.filter((s) => s.like && marked.includes(s.id));
